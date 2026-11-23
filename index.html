@@ -1951,40 +1951,60 @@ function sommaCostoAttuale(pr, a, b) {
     return tot + m.costoAttuale * peso;
   }, 0);
 }
-// Tabella di confronto (20/11/2026): sta nella pagina "La soluzione migliore per Te", una per luce e una per gas.
-// Una riga per offerta: spesa dei tre anni e totale a 36 mesi. La riga dell'offerta indicata (pr) è evidenziata.
+// Disegna la tabella di confronto (23/11/2026): per ogni offerta la spesa anno per anno, il totale a 36 mesi e,
+// rispetto a quello che il cliente paga oggi, la differenza sotto ogni cifra annuale e in una colonna a parte.
+// righe = [{ attuale, forn, nome, tipoTxt, indicata, v: [anno1, anno2, anno3, totale36] }]; la prima riga è "il tuo prezzo di oggi".
+function legendaConfronto() {
+  return `<div style="font-size:.68rem;color:#64748b;line-height:1.45;margin:2px 0 6px;">Sotto ogni cifra annuale e nell'ultima colonna c'è la differenza rispetto a quanto paghi oggi: <strong style="color:#15803d;">−</strong> significa che spendi meno, <strong style="color:#b91c1c;">+</strong> che spendi di più. Esclusi oneri di sistema, trasporto, imposte e IVA. Stime sui dati di mercato di oggi: dal secondo anno in poi sono previsioni.</div>`;
+}
+function htmlTabellaConfronto(righe, c) {
+  const euro = v => v == null ? '—' : String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
+  const att = (righe[0] && righe[0].attuale) ? righe[0].v : null;
+  const diffTxt = d => {
+    if (d == null) return '';
+    const r = Math.round(d);
+    if (r === 0) return '<span style="color:#64748b;">come oggi</span>';
+    return `<span style="color:${r < 0 ? '#15803d' : '#b91c1c'};font-weight:600;">${r < 0 ? '−' : '+'}${euro(Math.abs(r))}</span>`;
+  };
+  const verde = '#16a34a';
+  const riga = r => {
+    const forte = !!r.indicata;
+    const bordo = forte ? `border-top:2px solid ${verde};border-bottom:2px solid ${verde};` : 'border-bottom:1px solid #e2e8f0;';
+    const sfondo = r.attuale ? 'background:#f1f5f9;' : (forte ? 'background:#ecfdf5;' : '');
+    const base = `padding:5px 6px;${bordo}${sfondo}-webkit-print-color-adjust:exact;print-color-adjust:exact;`;
+    const nome = r.attuale
+      ? `<td style="${base}color:#475569;">Il tuo prezzo di oggi</td>`
+      : `<td style="${base}${forte ? `border-left:2px solid ${verde};` : ''}">
+          <div style="${forte ? 'font-weight:700;color:#14532d;' : 'font-weight:600;color:#0f172a;'}">${r.nome}</div>
+          <div style="font-size:.7rem;color:${forte ? '#166534' : '#64748b'};">${r.forn ? r.forn + ' · ' : ''}${r.tipoTxt}</div>
+          ${forte ? `<span style="display:inline-block;margin-top:3px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;background:${verde};color:#fff;padding:2px 9px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">La nostra indicazione</span>` : ''}
+        </td>`;
+    const anno = (x, i) => `<td style="text-align:right;white-space:nowrap;${base}${forte ? 'font-weight:700;color:#14532d;' : ''}">${euro(x)}${(att && !r.attuale) ? `<div style="font-size:.7rem;line-height:1.25;font-weight:400;">${diffTxt(x - att[i])}</div>` : ''}</td>`;
+    const tot = `<td style="text-align:right;white-space:nowrap;font-weight:700;${base}${forte ? 'color:#14532d;' : ''}">${euro(r.v[3])}</td>`;
+    const diff = `<td style="text-align:right;white-space:nowrap;font-size:.86rem;${base}${forte ? `border-right:2px solid ${verde};` : ''}">${(att && !r.attuale) ? diffTxt(r.v[3] - att[3]) : '<span style="color:#94a3b8;">—</span>'}</td>`;
+    return `<tr>${nome}${r.v.slice(0, 3).map(anno).join('')}${tot}${diff}</tr>`;
+  };
+  const th = (x, dx) => `<th style="text-align:${dx ? 'right' : 'left'};font-size:.72rem;font-weight:600;color:#475569;padding:3px 6px;border-bottom:1px solid #cbd5e1;">${x}</th>`;
+  const materia = c === 'Luce' || c === 'luce' ? "materia energia (energia + quota fissa)" : 'materia gas (gas + quota fissa)';
+  return `<div style="margin:0 0 4px;break-inside:avoid;page-break-inside:avoid;">
+    <div style="font-size:.78rem;color:#475569;line-height:1.4;margin:0 0 6px;">Quanto spenderesti con ciascuna offerta per la ${materia}.</div>
+    <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
+      <thead><tr><th style="text-align:left;width:44%;font-size:.72rem;font-weight:600;color:#475569;padding:3px 6px;border-bottom:1px solid #cbd5e1;">Offerta</th>${th('Anno 1', 1)}${th('Anno 2', 1)}${th('Anno 3', 1)}${th('Totale 36 mesi', 1)}${th('Rispetto a oggi', 1)}</tr></thead>
+      <tbody>${righe.map(riga).join('')}</tbody>
+    </table>
+  </div>`;
+}
+// Tabella di confronto (23/11/2026): una riga per offerta, con la differenza rispetto a quello che il cliente paga oggi. La riga di pr è evidenziata.
 function tabellaConfrontoSito(pr, c) {
-  const euro = v => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
   const anni = (fn) => { const c12 = fn(0, 12), c24 = fn(0, 24), c36 = fn(0, 36); return [c12, c24 - c12, c36 - c24, c36]; };
-  const righe = [{ nome: 'Il tuo prezzo di oggi', v: anni((a, b) => sommaCostoAttuale(pr, a, b)), attuale: true }];
+  const righe = [{ attuale: true, v: anni((a, b) => sommaCostoAttuale(pr, a, b)) }];
   (pr.tutte || [pr]).forEach(p => {
     const o = p.offerta;
     righe.push({ forn: o.fornitore, nome: o.nome, tipoTxt: p.isFissa ? 'prezzo fisso, ' + o.durata_mesi + ' mesi' : 'prezzo variabile', indicata: p === pr, v: anni((a, b) => sommaCosto(p, a, b)) });
   });
-  const verde = '#16a34a';
-  const riga = r => {
-    const forte = r.indicata;
-    const bordo = forte ? `border-top:2px solid ${verde};border-bottom:2px solid ${verde};` : 'border-bottom:1px solid #e2e8f0;';
-    const sfondo = r.attuale ? 'background:#f1f5f9;' : (forte ? 'background:#ecfdf5;' : '');
-    const cella = (x, i) => `<td style="text-align:right;white-space:nowrap;padding:7px 8px;${bordo}${sfondo}${(forte || i === 3) ? 'font-weight:700;' : ''}${forte ? 'color:#14532d;' : ''}${(forte && i === 3) ? `border-right:2px solid ${verde};` : ''}">${euro(x)}</td>`;
-    const nome = r.attuale
-      ? `<td style="text-align:left;padding:7px 8px;${bordo}${sfondo}color:#475569;">Il tuo prezzo di oggi</td>`
-      : `<td style="text-align:left;padding:7px 8px;${bordo}${sfondo}${forte ? `border-left:2px solid ${verde};` : ''}">
-          <div style="${forte ? 'font-weight:700;color:#14532d;' : 'font-weight:600;color:#0f172a;'}">${r.forn} — ${r.nome}</div>
-          <div style="font-size:.72rem;color:${forte ? '#166534' : '#64748b'};">${r.tipoTxt}</div>
-          ${forte ? `<span style="display:inline-block;margin-top:3px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;background:${verde};color:#fff;padding:2px 9px;">La nostra indicazione</span>` : ''}
-        </td>`;
-    return `<tr>${nome}${r.v.map(cella).join('')}</tr>`;
-  };
-  const th = (x, dx) => `<th style="text-align:${dx ? 'right' : 'left'};font-size:.74rem;font-weight:600;color:#475569;padding:5px 8px;border-bottom:1px solid #cbd5e1;">${x}</th>`;
-  return `<div style="margin:0 0 4px;break-inside:avoid;page-break-inside:avoid;">
-    <table style="width:100%;border-collapse:collapse;font-size:.82rem;">
-      <thead><tr>${th('Offerta')}${th('Anno 1', 1)}${th('Anno 2', 1)}${th('Anno 3', 1)}${th('Totale 36 mesi', 1)}</tr></thead>
-      <tbody>${righe.map(riga).join('')}</tbody>
-    </table>
-    <div style="font-size:.7rem;color:#64748b;line-height:1.5;margin-top:5px;">Spesa per la materia ${c === 'luce' ? 'energia' : 'gas'} e la quota fissa, sui dati di mercato di oggi; al netto di oneri di sistema, trasporto, imposte e IVA. Dal secondo anno in poi sono stime.</div>
-  </div>`;
+  return htmlTabellaConfronto(righe, c);
 }
+
 
 function calcolaProiezioneSito(commodity) {
   const consumoAnnuo = parseFloat(state[commodity + '_consumo_annuo']);
@@ -2213,22 +2233,22 @@ function dlfDocumentiTesto(segmento, conLuce) {
 function dlfPagina(scelte, inizio, documenti) {
   const nomeForn = f => f.charAt(0) + f.slice(1).toLowerCase();
   const etichetta = s => scelte.length > 1 ? `<strong>${s.C} ${nomeForn(s.forn)}</strong> — ` : '';
-  const sez = (titolo, righe, extra) => righe.length === 0 ? '' : `<div style="margin-bottom:12px;break-inside:avoid;page-break-inside:avoid;">
-      <h3 style="font-size:.98rem;color:#0f172a;margin:0 0 5px;">${titolo}</h3>
-      <ul style="margin:0;padding-left:18px;font-size:.84rem;line-height:1.5;color:#334155;">${righe.map(r => `<li style="margin-bottom:3px;">${r}</li>`).join('')}</ul>${extra || ''}
+  const sez = (titolo, righe, extra) => righe.length === 0 ? '' : `<div style="margin-bottom:5px;break-inside:avoid;page-break-inside:avoid;">
+      <h3 style="font-size:.94rem;color:#0f172a;margin:0 0 3px;">${titolo}</h3>
+      <ul style="margin:0;padding-left:18px;font-size:.78rem;line-height:1.34;color:#334155;">${righe.map(r => `<li style="margin-bottom:2px;">${r}</li>`).join('')}</ul>${extra || ''}
     </div>`;
   const perForn = voce => { const visti = new Set(), r = []; scelte.forEach(s => { if (visti.has(s.forn)) return; visti.add(s.forn); const v = dlfVal(s.forn, voce, s); if (v) r.push((scelte.length > 1 ? `<strong>${nomeForn(s.forn)}</strong> — ` : '') + v); }); return r; };
   const perScelta = (voce, pre) => scelte.map(s => { const v = dlfVal(s.forn, voce, s); return v ? etichetta(s) + (pre ? pre(s) : '') + v : ''; }).filter(Boolean);
 
   // 1) come leggere questa simulazione (sempre presente: non dipende dal mandante)
   const ariFisso = scelte.some(s => s.c === 'luce' && s.tipo === 'fisso')
-    ? '<li style="margin-bottom:3px;">Per la luce, il prezzo fisso può risultare più basso o più alto dei corrispettivi variabili.</li>' : '';
-  const s1 = `<div style="margin-bottom:12px;break-inside:avoid;page-break-inside:avoid;">
-      <h3 style="font-size:.98rem;color:#0f172a;margin:0 0 5px;">Come leggere questa simulazione</h3>
-      <ul style="margin:0;padding-left:18px;font-size:.84rem;line-height:1.5;color:#334155;">
-        <li style="margin-bottom:3px;">Abbiamo confrontato il prezzo dell'energia e del gas che paghi oggi con quello delle offerte indicate, sui consumi delle tue bollette, più la quota fissa.</li>
-        <li style="margin-bottom:3px;">Non sono confrontati oneri di sistema, trasporto, imposte e IVA.</li>
-        <li style="margin-bottom:3px;">È una stima basata sui dati di mercato di oggi e sulle bollette che ci hai portato. Non è una garanzia.</li>${ariFisso}
+    ? '<li style="margin-bottom:2px;">Per la luce, il prezzo fisso può risultare più basso o più alto dei corrispettivi variabili.</li>' : '';
+  const s1 = `<div style="margin-bottom:5px;break-inside:avoid;page-break-inside:avoid;">
+      <h3 style="font-size:.94rem;color:#0f172a;margin:0 0 3px;">Come leggere questa simulazione</h3>
+      <ul style="margin:0;padding-left:18px;font-size:.78rem;line-height:1.34;color:#334155;">
+        <li style="margin-bottom:2px;">Abbiamo confrontato il prezzo dell'energia e del gas che paghi oggi con quello delle offerte indicate, sui consumi delle tue bollette, più la quota fissa.</li>
+        <li style="margin-bottom:2px;">Non sono confrontati oneri di sistema, trasporto, imposte e IVA.</li>
+        <li style="margin-bottom:2px;">È una stima basata sui dati di mercato di oggi e sulle bollette che ci hai portato. Non è una garanzia.</li>${ariFisso}
       </ul></div>`;
   // 2) cosa succede dopo la firma
   const s2 = sez('Cosa succede dopo la firma', scelte.map(s => { const v = dlfVal(s.forn, 'attivazione', s); return (s.inizioTesto || v) ? etichetta(s) + (s.inizioTesto ? 'La fornitura parte dal ' + s.inizioTesto + '.' : '') + (v ? ' ' + v : '') : ''; }).filter(Boolean).concat([DLF_CONTINUITA, DLF_AGENZIA.nous, DLF_AGENZIA.controllo]));
@@ -2263,21 +2283,21 @@ function dlfPagina(scelte, inizio, documenti) {
   const s6 = sez('Costi e bollette', r6);
   // 7) a chi scrivere (solo se c'è il numero)
   const wa = String(DOPO_LA_FIRMA.contatti.whatsapp || '').trim();
-  const s7 = wa ? `<div style="margin-bottom:12px;break-inside:avoid;page-break-inside:avoid;">
-      <h3 style="font-size:.98rem;color:#0f172a;margin:0 0 5px;">A chi scrivere</h3>
-      <p style="margin:0 0 4px;font-size:.84rem;line-height:1.5;color:#334155;">Per qualsiasi dubbio scrivici su WhatsApp al numero del negozio: <strong>${wa}</strong>.</p>
-      ${DOPO_LA_FIRMA.contatti.chi_siamo ? `<p style="margin:0;font-size:.84rem;line-height:1.5;color:#334155;">${DOPO_LA_FIRMA.contatti.chi_siamo}</p>` : ''}
+  const s7 = wa ? `<div style="margin-bottom:5px;break-inside:avoid;page-break-inside:avoid;">
+      <h3 style="font-size:.94rem;color:#0f172a;margin:0 0 3px;">A chi scrivere</h3>
+      <p style="margin:0 0 4px;font-size:.78rem;line-height:1.34;color:#334155;">Per qualsiasi dubbio scrivici su WhatsApp al numero del negozio: <strong>${wa}</strong>.</p>
+      ${DOPO_LA_FIRMA.contatti.chi_siamo ? `<p style="margin:0;font-size:.78rem;line-height:1.34;color:#334155;">${DOPO_LA_FIRMA.contatti.chi_siamo}</p>` : ''}
     </div>` : '';
   // 8) dati e privacy (sempre presente)
   const s8 = `<div style="margin-bottom:0;break-inside:avoid;page-break-inside:avoid;">
-      <h3 style="font-size:.98rem;color:#0f172a;margin:0 0 5px;">I tuoi dati</h3>
-      <p style="margin:0;font-size:.84rem;line-height:1.5;color:#334155;">Come trattiamo i tuoi dati lo trovi nella privacy policy: <a href="${DOPO_LA_FIRMA.privacy_url}" style="color:#2563eb;">${DOPO_LA_FIRMA.privacy_url}</a></p>
+      <h3 style="font-size:.94rem;color:#0f172a;margin:0 0 3px;">I tuoi dati</h3>
+      <p style="margin:0;font-size:.78rem;line-height:1.34;color:#334155;">Come trattiamo i tuoi dati lo trovi nella privacy policy: <a href="${DOPO_LA_FIRMA.privacy_url}" style="color:#2563eb;">${DOPO_LA_FIRMA.privacy_url}</a></p>
     </div>`;
   return `<div class="pag dopo-firma">
     <h2 class="tit-pag">Dopo la firma</h2>
-    <p style="font-size:.9rem;color:#334155;line-height:1.55;margin:0 0 10px;">${inizio} è solo l'inizio. Qui trovi cosa succede dopo la firma, così puoi decidere con calma o parlarne in famiglia o col socio.</p>
+    <p style="font-size:.86rem;color:#334155;line-height:1.45;margin:0 0 7px;">${inizio} è solo l'inizio. Qui trovi cosa succede dopo la firma, così puoi decidere con calma o parlarne in famiglia o col socio.</p>
     ${s1}${s2}${s3}${s4}${s5}${s6}${s7}
-    <p style="font-size:.9rem;color:#334155;line-height:1.55;margin:0 0 12px;">${DLF_AGENZIA.chiusura}</p>
+    <p style="font-size:.86rem;color:#334155;line-height:1.45;margin:0 0 8px;">${DLF_AGENZIA.chiusura}</p>
     ${s8}
   </div>`;
 }
@@ -2329,8 +2349,8 @@ function costruisciRiepilogoHtml() {
         ? flagRiepilogo('Il cambio piano con lo stesso operatore è sempre consentito, senza alcuna penale.', "L'Onere di recesso anticipato si applica esclusivamente in caso di cambio fornitore." + (o.nota_uscita ? ' ' + o.nota_uscita : ''))
         : flagRiepilogo('Nessun onere di recesso anticipato.', o.nota_uscita || '');
     }
-    cards += `<div style="border:1px solid ${st.bordo}33;border-left:6px solid ${st.bordo};background:#fff;border-radius:12px;padding:10px 16px 12px;margin-bottom:12px;break-inside:avoid;page-break-inside:avoid;">
-      <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${st.et};margin-bottom:6px;">${st.emoji} ${nomeC[c]}: spesa nei prossimi 36 mesi</div>
+    cards += `<div style="border:1px solid ${st.bordo}33;border-left:6px solid ${st.bordo};background:#fff;border-radius:12px;padding:8px 16px 8px;margin-bottom:8px;break-inside:avoid;page-break-inside:avoid;">
+      <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${st.et};margin-bottom:6px;">${st.emoji} ${nomeC[c]}: costo ${c === 'luce' ? "dell'energia" : 'del gas'} nei prossimi 36 mesi</div>
       ${tabellaConfrontoSito(pr, c)}
       ${conv}${validita}
       <div style="font-size:.8rem;color:#475569;margin-top:${validita ? '2' : '6'}px;">${pcvTxt} · ${prezzoTxt}.</div>
@@ -2431,7 +2451,7 @@ function costruisciRiepilogoHtml() {
   h2 { break-after: avoid; page-break-after: avoid; }
   .pag { break-after: page; page-break-after: always; }
   .cop { display: flex; flex-direction: column; min-height: 24.5cm; }
-  .logo-cop { width: 100%; max-width: 620px; margin: 0 auto; display: block; }
+  .logo-cop { width: 100%; max-width: 480px; margin: 0 auto; display: block; }
   .tit-cop { font-size: 2rem; text-align: center; margin: 30px 0 18px; }
   .dati-cop { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 20px; background: #f8fafc; font-size: .9rem; margin: 0 auto 20px; max-width: 560px; width: 100%; box-sizing: border-box; }
   .dati-cop div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
@@ -2471,6 +2491,7 @@ function costruisciRiepilogoHtml() {
   <div class="pag">
     <h2 style="margin:0 0 8px;font-size:1.25rem;color:#0f172a;">La soluzione migliore per Te</h2>
     ${cards}
+    ${legendaConfronto()}
     <div style="font-size:.66rem;color:#64748b;line-height:1.5;border-top:1px solid #e2e8f0;padding-top:6px;margin-top:4px;">Stima non vincolante, calcolata con i dati di mercato disponibili al ${dataIt} e nell'ipotesi che consumi e condizioni di partenza restino invariati. Riguarda solo la spesa per la materia energia e/o gas, al netto di oneri di sistema, imposte e IVA. Il dettaglio dei calcoli e le fonti sono negli allegati tecnici. La simulazione rispecchia il codice di condotta commerciale previsto dalla delibera ARERA 189/2026/R/com.</div>
   </div>
   ${pagina3}
