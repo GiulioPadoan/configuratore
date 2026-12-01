@@ -73,7 +73,7 @@
   .section-label { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--grey-400); margin-bottom: 10px; margin-top: 24px; }
 
   /* PROOF */
-  .proof { display: inline-flex; align-items: center; gap: 10px; background: var(--giallo-pale); border: 1px solid #F0D898; border-radius: 40px; padding: 6px 14px 6px 10px; margin-bottom: 32px; }
+  .proof { display: inline-flex; align-items: center; gap: 10px; background: var(--giallo-pale); border: 1px solid #F0D898; border-radius: 40px; padding: 6px 14px 6px 10px; margin-top: 16px; }
   .proof-stars { color: var(--gold); font-size: .9rem; letter-spacing: 1px; }
   .proof-text { font-size: .76rem; color: var(--grey-700); font-weight: 500; }
 
@@ -266,11 +266,11 @@
   <div class="eyebrow">Configuratore gratuito</div>
   <div class="display">La soluzione energetica giusta per Te</div>
   <p class="subtitle">Hai già un'offerta in mano e non sai se conviene davvero? Rispondi a poche domande e vediamo insieme la soluzione più adatta alla tua situazione. Per valutare un cambio fornitore, tieni la bolletta a portata di mano.</p>
+  <button class="btn-primary" onclick="goTo('tipo_cliente')">Inizia ›</button>
   <div class="proof">
     <span class="proof-stars">★★★★★</span>
     <span class="proof-text"><strong>4,9 / 5</strong> su 81 recensioni Google</span>
   </div>
-  <button class="btn-primary" onclick="goTo('tipo_cliente')">Inizia ›</button>
 </div>
 
 <!-- ═══ STEP 1 — TIPO CLIENTE ═══ -->
@@ -2657,6 +2657,24 @@ function setCanale(k) {
 
 function indietroDaCanale() { goTo(passoPrimaDelCanale || 'proposta'); }
 
+// Numero di telefono (ver2.56, 01/12/2026). Ammessi spazi e trattini.
+// Senza prefisso internazionale (o con +39 / 0039) è un numero italiano:
+// cellulare = inizia con 3, 9 o 10 cifre; fisso = inizia con 0, da 6 a 11 cifre.
+// Estero: solo con prefisso internazionale diverso da 39, da 8 a 15 cifre compreso il prefisso del Paese.
+function telefonoValido(testo) {
+  // via i caratteri invisibili che a volte restano copiando un numero dalla rubrica
+  const t = String(testo || '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  if (!/^\+?[0-9\s-]+$/.test(t)) return false;
+  let n = t.replace(/[\s-]/g, '');
+  const italiano = x => /^3\d{8,9}$/.test(x) || /^0(?!0)\d{5,10}$/.test(x);
+  let internazionale = false;
+  if (n.startsWith('+')) { n = n.slice(1); internazionale = true; }
+  else if (n.startsWith('00')) { n = n.slice(2); internazionale = true; }
+  if (!internazionale) return italiano(n);
+  if (n.startsWith('39')) return italiano(n.slice(2));
+  return /^[1-9]\d{7,14}$/.test(n);
+}
+
 function inviaRichiestaAppuntamento() {
   const isAzienda = state.tipo_cliente === 'Azienda';
   let valido = true;
@@ -2671,8 +2689,7 @@ function inviaRichiestaAppuntamento() {
   if (!state.canale) { err('canale', 'Scegli come preferisci incontrarci.'); valido = false; } else err('canale', '');
   if (isAzienda) controlla('rich_ragione_sociale', campo('rich_ragione_sociale').value.trim().length > 1, 'Indica la ragione sociale.');
   controlla('rich_nome', campo('rich_nome').value.trim().length > 2, 'Indica nome e cognome.');
-  const cifre = campo('rich_telefono').value.replace(/\D/g, '');
-  controlla('rich_telefono', cifre.length >= 8 && cifre.length <= 15, 'Inserisci un numero di telefono valido.');
+  controlla('rich_telefono', telefonoValido(campo('rich_telefono').value), 'Inserisci un numero di telefono valido.');
   if (state.canale === 'sede') controlla('rich_indirizzo', campo('rich_indirizzo').value.trim().length > 5, 'Indica l\'indirizzo della sede.');
   controlla('rich_origine', campo('rich_origine').value !== '', 'Scegli come ci hai conosciuto (va bene anche Non ricordo).');
   // Consenso privacy: raccolto QUI, dove si chiedono nome e telefono (prima
