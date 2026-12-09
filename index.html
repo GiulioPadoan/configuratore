@@ -1721,6 +1721,10 @@ function getSpreadEffettivo(offerta, consumoAnnuo) {
 // mentre il PUN/indice di mercato è "a monte" e non le contiene — senza
 // questo fattore il confronto sovrastima il risparmio sulla Luce. Non si
 // applica al Gas (non previsto). Solo sulla Luce.
+// ── Orizzonte del confronto: 5 anni (09/12/2026, per mostrare le offerte a 60 mesi) ──
+const ORIZZONTE_MESI = 60;
+const ORIZZONTE_TXT = '5 anni';
+const ORIZZONTI_CUMULATI = [12, 24, 36, 48, 60];
 const FATTORE_PERDITE_RETE_LUCE = 1.1;
 
 // Soglia consumo combinato (aggiunta 28/09/2026, ver2.4): il configuratore
@@ -1886,7 +1890,7 @@ function calcolaProiezioneOfferta(commodity, offertaBase) {
   // di fornitura vengono sommati esatti (vedi sommaMesi). Partenza il 1°: come prima.
   const w0 = pesoPrimoMese(inizio), parz = w0 < 1, sc = parz ? 1 : 0;
   const mesi = [];
-  for (let i = 0; i < (parz ? 37 : 36); i++) {
+  for (let i = 0; i < (parz ? ORIZZONTE_MESI + 1 : ORIZZONTE_MESI); i++) {
     const row = (datiMercatoRemoti.serie_storica || []).find(r => mesePosizione(r.mese) === posInizio + i);
     if (!row) continue;
     let energia;
@@ -1980,23 +1984,23 @@ function htmlTabellaConfronto(righe, c) {
           ${forte ? `<span style="display:inline-block;margin-top:3px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;background:${verde};color:#fff;padding:2px 9px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">La nostra indicazione</span>` : ''}
         </td>`;
     const anno = (x, i) => `<td style="text-align:right;white-space:nowrap;${base}${forte ? 'font-weight:700;color:#14532d;' : ''}">${euro(x)}${(att && !r.attuale) ? `<div style="font-size:.7rem;line-height:1.25;font-weight:400;">${diffTxt(x - att[i])}</div>` : ''}</td>`;
-    const tot = `<td style="text-align:right;white-space:nowrap;font-weight:700;${base}${forte ? 'color:#14532d;' : ''}">${euro(r.v[3])}</td>`;
-    const diff = `<td style="text-align:right;white-space:nowrap;font-size:.86rem;${base}${forte ? `border-right:2px solid ${verde};` : ''}">${(att && !r.attuale) ? diffTxt(r.v[3] - att[3]) : '<span style="color:#94a3b8;">—</span>'}</td>`;
-    return `<tr>${nome}${r.v.slice(0, 3).map(anno).join('')}${tot}${diff}</tr>`;
+    const tot = `<td style="text-align:right;white-space:nowrap;font-weight:700;${base}${forte ? 'color:#14532d;' : ''}">${euro(r.v[ORIZZONTE_MESI / 12])}</td>`;
+    const diff = `<td style="text-align:right;white-space:nowrap;font-size:.86rem;${base}${forte ? `border-right:2px solid ${verde};` : ''}">${(att && !r.attuale) ? diffTxt(r.v[ORIZZONTE_MESI / 12] - att[ORIZZONTE_MESI / 12]) : '<span style="color:#94a3b8;">—</span>'}</td>`;
+    return `<tr>${nome}${r.v.slice(0, ORIZZONTE_MESI / 12).map(anno).join('')}${tot}${diff}</tr>`;
   };
   const th = (x, dx) => `<th style="text-align:${dx ? 'right' : 'left'};font-size:.72rem;font-weight:600;color:#475569;padding:3px 6px;border-bottom:1px solid #cbd5e1;">${x}</th>`;
   const materia = c === 'Luce' || c === 'luce' ? "materia energia (energia + quota fissa)" : 'materia gas (gas + quota fissa)';
   return `<div style="margin:0 0 4px;break-inside:avoid;page-break-inside:avoid;">
     <div style="font-size:.78rem;color:#475569;line-height:1.4;margin:0 0 6px;">Quanto spenderesti con ciascuna offerta per la ${materia}.</div>
     <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
-      <thead><tr><th style="text-align:left;width:44%;font-size:.72rem;font-weight:600;color:#475569;padding:3px 6px;border-bottom:1px solid #cbd5e1;">Offerta</th>${th('Anno 1', 1)}${th('Anno 2', 1)}${th('Anno 3', 1)}${th('Totale 36 mesi', 1)}${th('Rispetto a oggi', 1)}</tr></thead>
+      <thead><tr><th style="text-align:left;width:30%;font-size:.72rem;font-weight:600;color:#475569;padding:3px 6px;border-bottom:1px solid #cbd5e1;">Offerta</th>${Array.from({ length: ORIZZONTE_MESI / 12 }, (_, k) => th('Anno ' + (k + 1), 1)).join('')}${th('Totale ' + ORIZZONTE_TXT, 1)}${th('Rispetto a oggi', 1)}</tr></thead>
       <tbody>${righe.map(riga).join('')}</tbody>
     </table>
   </div>`;
 }
 // Tabella di confronto (23/11/2026): una riga per offerta, con la differenza rispetto a quello che il cliente paga oggi. La riga di pr è evidenziata.
 function tabellaConfrontoSito(pr, c) {
-  const anni = (fn) => { const c12 = fn(0, 12), c24 = fn(0, 24), c36 = fn(0, 36); return [c12, c24 - c12, c36 - c24, c36]; };
+  const anni = (fn) => { const cum = ORIZZONTI_CUMULATI.map(n => fn(0, n)); const v = cum.map((c, i) => i === 0 ? c : c - cum[i - 1]); v.push(cum[cum.length - 1]); return v; };
   const righe = [{ attuale: true, v: anni((a, b) => sommaCostoAttuale(pr, a, b)) }];
   (pr.tutte || [pr]).forEach(p => {
     const o = p.offerta;
@@ -2014,14 +2018,14 @@ function calcolaProiezioneSito(commodity) {
   candidate.forEach(o => {
     const pr = calcolaProiezioneOfferta(commodity, o);
     if (!pr || pr.mesi.length === 0) return;
-    pr.tot36 = sommaMesi(pr, 0, 36);
-    pr.costo36 = sommaCosto(pr, 0, 36);
+    pr.totOriz = sommaMesi(pr, 0, ORIZZONTE_MESI);
+    pr.costoOriz = sommaCosto(pr, 0, ORIZZONTE_MESI);
     lista.push(pr);
   });
   if (lista.length === 0) return null;
   let cheapest = null;
   // Regola 20/11/2026: indicata = l'offerta con il risparmio più alto nei 36 mesi (nessuna soglia); a parità la durata più breve.
-  lista.forEach(pr => { if (!cheapest || pr.tot36 > cheapest.tot36 + 0.5 || (Math.abs(pr.tot36 - cheapest.tot36) <= 0.5 && (pr.offerta.durata_mesi || 0) < (cheapest.offerta.durata_mesi || 0))) cheapest = pr; });
+  lista.forEach(pr => { if (!cheapest || pr.totOriz > cheapest.totOriz + 0.5 || (Math.abs(pr.totOriz - cheapest.totOriz) <= 0.5 && (pr.offerta.durata_mesi || 0) < (cheapest.offerta.durata_mesi || 0))) cheapest = pr; });
   const best = cheapest;
   best.tutte = lista;
   return best;
@@ -2054,9 +2058,9 @@ function mostraRisparmioStimatoInterno() {
   const gasCF  = document.getElementById('bollettaGasSection').style.display  !== 'none';
 
   const luce12 = luceCF ? calcolaRisparmioSito('luce', 12) : null;
-  const luce36 = luceCF ? calcolaRisparmioSito('luce', 36) : null;
+  const luceOriz = luceCF ? calcolaRisparmioSito('luce', ORIZZONTE_MESI) : null;
   const gas12  = gasCF  ? calcolaRisparmioSito('gas', 12) : null;
-  const gas36  = gasCF  ? calcolaRisparmioSito('gas', 36) : null;
+  const gasOriz  = gasCF  ? calcolaRisparmioSito('gas', ORIZZONTE_MESI) : null;
 
   if (luce12 === null && gas12 === null) {
     // Dati di mercato non disponibili o insufficienti per un calcolo reale:
@@ -2072,7 +2076,7 @@ function mostraRisparmioStimatoInterno() {
   const eur = v => Math.abs(v).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   // positivo = il cliente spende meno di oggi → segno "−" in verde
   const riga = (etichetta, v) => `<div class="risultato-riga"><span>${etichetta}</span><strong style="color:${v > 0 ? '#166534' : '#dc2626'} !important;">${v > 0 ? '−' : '+'} ${eur(v)}</strong></div>`;
-  const cardCommodity = (commodity, icona, etichetta, v12, v36) => {
+  const cardCommodity = (commodity, icona, etichetta, v12, vOriz) => {
     const pr = calcolaProiezioneSito(commodity);
     if (!pr || v12 === null) return '';
     const o = pr.offerta;
@@ -2102,18 +2106,18 @@ function mostraRisparmioStimatoInterno() {
       ${validitaHtml}
       <div class="risultato-dettaglio">${dettaglioPrezzo} · quota fissa ${o.pcv_anno.toFixed(0)} €/anno (${(o.pcv_anno/12).toFixed(2).replace('.', ',')} €/mese)</div>
       ${riga('Prossimi 12 mesi', v12)}
-      ${v36 !== null ? riga('Prossimi 36 mesi', v36) : ''}
+      ${vOriz !== null ? riga('Prossimi ' + ORIZZONTE_TXT, vOriz) : ''}
       ${vincoloHtml}
     </div>`;
   };
   let blocchi = '<p class="risultato-leggenda">Un importo con il segno <strong style="color:#166534">−</strong> significa che spenderesti meno di oggi, con il segno <strong style="color:#dc2626">+</strong> che spenderesti di più.</p>';
-  blocchi += cardCommodity('luce', '💡', 'Luce', luce12, luce36);
-  blocchi += cardCommodity('gas', '🔥', 'Gas', gas12, gas36);
+  blocchi += cardCommodity('luce', '💡', 'Luce', luce12, luceOriz);
+  blocchi += cardCommodity('gas', '🔥', 'Gas', gas12, gasOriz);
   if (luce12 !== null && gas12 !== null) {
     blocchi += `<div class="risultato-card tot">
       <div class="risultato-titolo">Totale Luce + Gas</div>
       ${riga('Prossimi 12 mesi', luce12 + gas12)}
-      ${(luce36 !== null && gas36 !== null) ? riga('Prossimi 36 mesi', luce36 + gas36) : ''}
+      ${(luceOriz !== null && gasOriz !== null) ? riga('Prossimi ' + ORIZZONTE_TXT, luceOriz + gasOriz) : ''}
     </div>`;
   }
 
@@ -2350,7 +2354,7 @@ function costruisciRiepilogoHtml() {
         : flagRiepilogo('Nessun onere di recesso anticipato.', o.nota_uscita || '');
     }
     cards += `<div style="border:1px solid ${st.bordo}33;border-left:6px solid ${st.bordo};background:#fff;border-radius:12px;padding:8px 16px 8px;margin-bottom:8px;break-inside:avoid;page-break-inside:avoid;">
-      <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${st.et};margin-bottom:6px;">${st.emoji} ${nomeC[c]}: costo ${c === 'luce' ? "dell'energia" : 'del gas'} nei prossimi 36 mesi</div>
+      <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${st.et};margin-bottom:6px;">${st.emoji} ${nomeC[c]}: costo ${c === 'luce' ? "dell'energia" : 'del gas'} nei prossimi ${ORIZZONTE_TXT}</div>
       ${tabellaConfrontoSito(pr, c)}
       ${conv}${validita}
       <div style="font-size:.8rem;color:#475569;margin-top:${validita ? '2' : '6'}px;">${pcvTxt} · ${prezzoTxt}.</div>
@@ -2431,7 +2435,7 @@ function costruisciRiepilogoHtml() {
     if (o.convenzione) rOff.push(['Convenzione', o.convenzione]);
     const tabOff = tbl('Resoconto offerta ' + nomeC[c] + ' — ' + o.fornitore + ' ' + o.nome, rOff);
     const tabRis = tbl('Confronto con la tua bolletta (differenza di spesa per la materia)', [
-      ['Primi 12 mesi', segno(cum(pr, 12))], ['Primi 24 mesi', segno(cum(pr, 24))], ['Primi 36 mesi', '<strong>' + segno(cum(pr, 36)) + '</strong>']
+      ...ORIZZONTI_CUMULATI.map(n => ['Primi ' + n + ' mesi', n === ORIZZONTE_MESI ? '<strong>' + segno(cum(pr, n)) + '</strong>' : segno(cum(pr, n))])
     ]);
     allegati += `<div${idx > 0 ? ' style="break-before:page;page-break-before:always;"' : ''}>
       <h2 style="margin-top:${idx > 0 ? 0 : 14}px;color:#2563eb;font-size:1.05rem;">${st.emoji} ${nomeC[c]} — allegati tecnici</h2>
@@ -2551,12 +2555,14 @@ function risparmiPerPayload() {
   const calc = (c, n) => (!offertaPersonalizzata && Number.isFinite(parseFloat(state[c + '_consumo_annuo'])))
     ? calcolaRisparmioSito(c, n) : null;
   const l12 = calc('luce', 12), l36 = calc('luce', 36), g12 = calc('gas', 12), g36 = calc('gas', 36);
+  const l60 = calc('luce', 60), g60 = calc('gas', 60);
   const somma = (a, b) => (a !== null && b !== null) ? a + b : null;
   const haDati = [l12, g12].some(v => v !== null && v !== undefined);
   return {
     risparmio_luce_12: testoRisparmio(l12), risparmio_luce_36: testoRisparmio(l36),
     risparmio_gas_12: testoRisparmio(g12), risparmio_gas_36: testoRisparmio(g36),
     risparmio_totale_12: testoRisparmio(somma(l12, g12)), risparmio_totale_36: testoRisparmio(somma(l36, g36)),
+    risparmio_luce_60: testoRisparmio(l60), risparmio_gas_60: testoRisparmio(g60), risparmio_totale_60: testoRisparmio(somma(l60, g60)),
     mese_inizio_fornitura: haDati ? testoMeseInizioPerMake() : '—'
   };
 }
