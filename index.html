@@ -498,6 +498,11 @@
       <span class="field-error" id="err_luce_tipo_prezzo"></span>
       <div style="font-size:.72rem;color:var(--grey-400);margin-top:4px;">Lo trovi in bolletta, nel nome dell'offerta (es. "…Fix" oppure "…Index/Variabile").</div>
     </div>
+    <div class="field" id="luce_box_scadenza_fisso" style="display:none;">
+      <label>Fino a quando è fisso? (facoltativo)</label>
+      <input type="date" id="luce_scadenza_fisso"/>
+      <div style="font-size:.72rem;color:var(--grey-400);margin-top:4px;">Lo trovi in bolletta: è la data di scadenza delle condizioni economiche.</div>
+    </div>
     <div class="field">
       <label>Potenza del contatore (kW)</label>
       <input type="number" id="luce_potenza" placeholder="es. 4.5" step="0.5"/>
@@ -548,6 +553,11 @@
       </div>
       <span class="field-error" id="err_gas_tipo_prezzo"></span>
       <div style="font-size:.72rem;color:var(--grey-400);margin-top:4px;">Lo trovi in bolletta, nel nome dell'offerta (es. "…Fix" oppure "…Index/Variabile").</div>
+    </div>
+    <div class="field" id="gas_box_scadenza_fisso" style="display:none;">
+      <label>Fino a quando è fisso? (facoltativo)</label>
+      <input type="date" id="gas_scadenza_fisso"/>
+      <div style="font-size:.72rem;color:var(--grey-400);margin-top:4px;">Lo trovi in bolletta: è la data di scadenza delle condizioni economiche.</div>
     </div>
     <div class="section-label">Bolletta Gas — pagina 4</div>
     <div class="bolletta-guida">📄 Vai a <strong>pagina 4</strong> della bolletta. Trovi il <strong>consumo annuo</strong> del contatore.</div>
@@ -836,12 +846,35 @@ function setFatturazione(commodity, tipo) {
   if (label) label.textContent = tipo === 'Bimestrale' ? 'Primo mese del bimestre (dalla bolletta)' : 'Mese di competenza (dalla bolletta)';
   aggiornaMeseCompetenzaInfo(commodity);
 }
+// ── Prezzo fisso attuale con scadenza (14/12/2026) ──
+// Dal mese dopo la scadenza il prezzo di oggi del cliente non è più fisso: indice + uno spread ipotizzato per tipo di cliente.
+const SPREAD_DOPO_FISSO = { Privato: { luce: 0.022, gas: 0.020 }, Azienda: { luce: 0.011, gas: 0.11 } };
+function fissoAttuale(commodity) {
+  if (state[commodity + '_tipo_prezzo'] !== 'Fisso') return null;
+  const el = document.getElementById(commodity + '_scadenza_fisso');
+  if (!el || !el.value) return null;
+  const [a, m, g] = el.value.split('-').map(Number);
+  if (a < 2000) return null;
+  return { testo: new Date(a, m - 1, g).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+           posizione: a * 12 + (m - 1), indice: commodity === 'luce' ? 'PUN' : 'PSbil',
+           spread: SPREAD_DOPO_FISSO[state.tipo_cliente === 'Azienda' ? 'Azienda' : 'Privato'][commodity] };
+}
+function testoDopoFisso(f, commodity) {
+  return f.indice + ' + ' + f.spread.toFixed(3).replace('.', ',') + ' €/' + (commodity === 'luce' ? 'kWh' : 'Smc');
+}
+// Il fisso attuale che scade dentro il periodo confrontato (null altrimenti).
+function fissoCheScade(pr, commodity) {
+  return pr && pr.mesi.some(m => m.attualeScaduto) ? fissoAttuale(commodity) : null;
+}
+
 function setTipoPrezzoAttuale(commodity, tipo) {
   state[commodity + '_tipo_prezzo'] = tipo;
   document.getElementById(commodity + '_tp_fisso').classList.toggle('selected', tipo === 'Fisso');
   document.getElementById(commodity + '_tp_variabile').classList.toggle('selected', tipo === 'Variabile');
   const errEl = document.getElementById('err_' + commodity + '_tipo_prezzo');
   if (errEl) errEl.textContent = '';
+  const box = document.getElementById(commodity + '_box_scadenza_fisso');
+  if (box) box.style.display = tipo === 'Fisso' ? '' : 'none';
 }
 function setMeseCompetenza(commodity, mese) {
   state[commodity + '_mese_competenza'] = mese;
@@ -1909,16 +1942,24 @@ function calcolaProiezioneOfferta(commodity, offertaBase) {
       ? (getAreraPerMesi('dispacciamento', [row.mese]) + getAreraPerMesi('capacity_mkt', [row.mese])) * moltPerdite
       : getAreraPerMesi('cdispd', [row.mese]));
     const nostro = energia + areraMese;
-    let attuale;
-    if (state[commodity + '_tipo_prezzo'] === 'Fisso') attuale = prezzoCliente;
-    else {
+    let attuale, attualeScaduto = false;
+    if (state[commodity + '_tipo_prezzo'] === 'Fisso') {
+      const fa = fissoAttuale(commodity);
+      if (fa && posInizio + i > fa.posizione) {
+        const valDopo = getValoreIndicePerMese(fa.indice, row.mese);
+        if (valDopo <= 0) continue;
+        // lo spread ipotizzato comprende le perdite (come in bolletta): si tolgono prima di rimoltiplicare
+        attuale = (valDopo + fa.spread / moltPerdite) * moltPerdite + areraMese;
+        attualeScaduto = true;
+      } else attuale = prezzoCliente;
+    } else {
       const valRifMese = getValoreIndicePerMese(indiceRif, row.mese);
       if (valRifMese <= 0) continue;
       attuale = valRifMese + spreadImplicito;
     }
     const costoAttuale = attuale * consumoMensile + quotaFissaCliente;
     const costoNostro  = nostro * consumoMensile + offerta.pcv_anno / 12;
-    mesi.push({ mese: row.mese, differenza: costoAttuale - costoNostro, attuale, nostro, costoNostro, costoAttuale });
+    mesi.push({ mese: row.mese, differenza: costoAttuale - costoNostro, attuale, nostro, costoNostro, costoAttuale, attualeScaduto });
   }
   return { offerta, spread, consumoAnnuo, mesi, isFissa, w0 };
 }
@@ -1977,7 +2018,7 @@ function htmlTabellaConfronto(righe, c) {
     const sfondo = r.attuale ? 'background:#f1f5f9;' : (forte ? 'background:#ecfdf5;' : '');
     const base = `padding:5px 6px;${bordo}${sfondo}-webkit-print-color-adjust:exact;print-color-adjust:exact;`;
     const nome = r.attuale
-      ? `<td style="${base}color:#475569;">Il tuo prezzo di oggi</td>`
+      ? `<td style="${base}color:#475569;">Il tuo prezzo di oggi${r.nota ? `<div style="font-size:.7rem;color:#64748b;">${r.nota}</div>` : ''}</td>`
       : `<td style="${base}${forte ? `border-left:2px solid ${verde};` : ''}">
           <div style="${forte ? 'font-weight:700;color:#14532d;' : 'font-weight:600;color:#0f172a;'}">${r.nome}</div>
           <div style="font-size:.7rem;color:${forte ? '#166534' : '#64748b'};">${r.forn ? r.forn + ' · ' : ''}${r.tipoTxt}</div>
@@ -2001,7 +2042,8 @@ function htmlTabellaConfronto(righe, c) {
 // Tabella di confronto (23/11/2026): una riga per offerta, con la differenza rispetto a quello che il cliente paga oggi. La riga di pr è evidenziata.
 function tabellaConfrontoSito(pr, c) {
   const anni = (fn) => { const cum = ORIZZONTI_CUMULATI.map(n => fn(0, n)); const v = cum.map((c, i) => i === 0 ? c : c - cum[i - 1]); v.push(cum[cum.length - 1]); return v; };
-  const righe = [{ attuale: true, v: anni((a, b) => sommaCostoAttuale(pr, a, b)) }];
+  const com = String(c).toLowerCase(), scade = fissoCheScade(pr, com);
+  const righe = [{ attuale: true, nota: scade ? 'fisso fino al ' + scade.testo + ', poi variabile ' + testoDopoFisso(scade, com) + ' (ipotesi)' : '', v: anni((a, b) => sommaCostoAttuale(pr, a, b)) }];
   (pr.tutte || [pr]).forEach(p => {
     const o = p.offerta;
     righe.push({ forn: o.fornitore, nome: o.nome, tipoTxt: p.isFissa ? 'prezzo fisso, ' + o.durata_mesi + ' mesi' : 'prezzo variabile', indicata: p === pr, v: anni((a, b) => sommaCosto(p, a, b)) });
@@ -2107,6 +2149,7 @@ function mostraRisparmioStimatoInterno() {
       <div class="risultato-dettaglio">${dettaglioPrezzo} · quota fissa ${o.pcv_anno.toFixed(0)} €/anno (${(o.pcv_anno/12).toFixed(2).replace('.', ',')} €/mese)</div>
       ${riga('Prossimi 12 mesi', v12)}
       ${vOriz !== null ? riga('Prossimi ' + ORIZZONTE_TXT, vOriz) : ''}
+      ${fissoCheScade(pr, commodity) ? `<div class="risultato-dettaglio">Il tuo prezzo è fisso fino al ${fissoCheScade(pr, commodity).testo}. Dal mese dopo abbiamo ipotizzato un prezzo variabile (${testoDopoFisso(fissoCheScade(pr, commodity), commodity)}).</div>` : ''}
       ${vincoloHtml}
     </div>`;
   };
@@ -2422,7 +2465,7 @@ function costruisciRiepilogoHtml() {
       ['Prezzo ' + (c === 'luce' ? 'energia' : 'gas'), fmtIt(parseFloat(state[c + '_prezzo_vendita']), 5) + ' €/' + um],
       ['Consumo annuo', fmtIt(parseFloat(state[c + '_consumo_annuo']), 0) + ' ' + um],
       ['Tipo di prezzo attuale', state[c + '_tipo_prezzo'] || '—']
-    ]);
+    ].concat(fissoAttuale(c) ? [['Scadenza del prezzo fisso', fissoAttuale(c).testo], ['Dopo la scadenza (nostra ipotesi)', testoDopoFisso(fissoAttuale(c), c)]] : []));
     const rOff = [['Fornitore e offerta', o.fornitore + ' — ' + o.nome], ['Tipo', pr.isFissa ? 'Prezzo fisso, ' + o.durata_mesi + ' mesi' : 'Prezzo variabile (indicizzato)']];
     if (pr.isFissa) {
       rOff.push(['Prezzo fisso applicato', fmtIt(o.prezzo_fisso, 5) + ' €/' + um + (molt !== 1 ? ' (al lordo delle perdite di rete: ' + fmtIt(o.prezzo_fisso * molt, 5) + ' €/' + um + ')' : '')]);
