@@ -2067,8 +2067,13 @@ function calcolaProiezioneSito(commodity) {
   });
   if (lista.length === 0) return null;
   let cheapest = null;
-  // Regola 20/11/2026: indicata = l'offerta con il risparmio più alto nei 36 mesi (nessuna soglia); a parità la durata più breve.
-  lista.forEach(pr => { if (!cheapest || pr.totOriz > cheapest.totOriz + 0.5 || (Math.abs(pr.totOriz - cheapest.totOriz) <= 0.5 && (pr.offerta.durata_mesi || 0) < (cheapest.offerta.durata_mesi || 0))) cheapest = pr; });
+  // Regola 14/12/2026: l'indicazione si decide sui primi N mesi, N = durata del fisso più corto in confronto.
+  // Vince l'offerta che in quei mesi fa risparmiare di più; a parità la durata più breve.
+  const durate = lista.filter(pr => pr.isFissa && pr.offerta.durata_mesi > 0).map(pr => pr.offerta.durata_mesi);
+  const nInd = durate.length ? Math.min(...durate) : null;
+  const punti = pr => nInd ? sommaMesi(pr, 0, nInd) : pr.totOriz;
+  lista.forEach(pr => { if (!cheapest || punti(pr) > punti(cheapest) + 0.5 || (Math.abs(punti(pr) - punti(cheapest)) <= 0.5 && (pr.offerta.durata_mesi || 0) < (cheapest.offerta.durata_mesi || 0))) cheapest = pr; });
+  cheapest.mesiIndicazione = nInd;
   const best = cheapest;
   best.tutte = lista;
   return best;
@@ -2150,6 +2155,7 @@ function mostraRisparmioStimatoInterno() {
       <div class="risultato-dettaglio">${dettaglioPrezzo} · quota fissa ${o.pcv_anno.toFixed(0)} €/anno (${(o.pcv_anno/12).toFixed(2).replace('.', ',')} €/mese)</div>
       ${riga('Prossimi 12 mesi', v12)}
       ${vOriz !== null ? riga('Prossimi ' + ORIZZONTE_TXT, vOriz) : ''}
+      ${pr.mesiIndicazione ? `<div class="risultato-dettaglio">La nostra indicazione considera soprattutto i primi ${pr.mesiIndicazione} mesi, nei quali i future del mercato hanno una probabilità maggiore di essere attendibili rispetto ad orizzonti temporali più lunghi.</div>` : ''}
       ${fissoCheScade(pr, commodity) ? `<div class="risultato-dettaglio">Il tuo prezzo ${fissoCheScade(pr, commodity).passata ? 'era' : 'è'} fisso fino al ${fissoCheScade(pr, commodity).testo}. Dal mese dopo abbiamo ipotizzato un prezzo variabile (${testoDopoFisso(fissoCheScade(pr, commodity), commodity)}).</div>` : ''}
       ${vincoloHtml}
     </div>`;
@@ -2400,6 +2406,7 @@ function costruisciRiepilogoHtml() {
     cards += `<div style="border:1px solid ${st.bordo}33;border-left:6px solid ${st.bordo};background:#fff;border-radius:12px;padding:8px 16px 8px;margin-bottom:8px;break-inside:avoid;page-break-inside:avoid;">
       <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${st.et};margin-bottom:6px;">${st.emoji} ${nomeC[c]}: costo ${c === 'luce' ? "dell'energia" : 'del gas'} nei prossimi ${ORIZZONTE_TXT}</div>
       ${tabellaConfrontoSito(pr, c)}
+      ${pr.mesiIndicazione ? `<div style="font-size:.8rem;color:#475569;margin-top:6px;">La nostra indicazione considera soprattutto i primi ${pr.mesiIndicazione} mesi, nei quali i future del mercato hanno una probabilità maggiore di essere attendibili rispetto ad orizzonti temporali più lunghi.</div>` : ''}
       ${conv}${validita}
       <div style="font-size:.8rem;color:#475569;margin-top:${validita ? '2' : '6'}px;">${pcvTxt} · ${prezzoTxt}.</div>
       ${flag}
