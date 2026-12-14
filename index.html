@@ -857,6 +857,7 @@ function fissoAttuale(commodity) {
   if (a < 2000) return null;
   return { testo: new Date(a, m - 1, g).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }),
            posizione: a * 12 + (m - 1), indice: commodity === 'luce' ? 'PUN' : 'PSbil',
+           passata: new Date(a, m - 1, g) < new Date(new Date().setHours(0, 0, 0, 0)),
            spread: SPREAD_DOPO_FISSO[state.tipo_cliente === 'Azienda' ? 'Azienda' : 'Privato'][commodity] };
 }
 function testoDopoFisso(f, commodity) {
@@ -2149,7 +2150,7 @@ function mostraRisparmioStimatoInterno() {
       <div class="risultato-dettaglio">${dettaglioPrezzo} · quota fissa ${o.pcv_anno.toFixed(0)} €/anno (${(o.pcv_anno/12).toFixed(2).replace('.', ',')} €/mese)</div>
       ${riga('Prossimi 12 mesi', v12)}
       ${vOriz !== null ? riga('Prossimi ' + ORIZZONTE_TXT, vOriz) : ''}
-      ${fissoCheScade(pr, commodity) ? `<div class="risultato-dettaglio">Il tuo prezzo è fisso fino al ${fissoCheScade(pr, commodity).testo}. Dal mese dopo abbiamo ipotizzato un prezzo variabile (${testoDopoFisso(fissoCheScade(pr, commodity), commodity)}).</div>` : ''}
+      ${fissoCheScade(pr, commodity) ? `<div class="risultato-dettaglio">Il tuo prezzo ${fissoCheScade(pr, commodity).passata ? 'era' : 'è'} fisso fino al ${fissoCheScade(pr, commodity).testo}. Dal mese dopo abbiamo ipotizzato un prezzo variabile (${testoDopoFisso(fissoCheScade(pr, commodity), commodity)}).</div>` : ''}
       ${vincoloHtml}
     </div>`;
   };
