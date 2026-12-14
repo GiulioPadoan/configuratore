@@ -848,7 +848,7 @@ function setFatturazione(commodity, tipo) {
 }
 // ── Prezzo fisso attuale con scadenza (14/12/2026) ──
 // Dal mese dopo la scadenza il prezzo di oggi del cliente non è più fisso: indice + uno spread ipotizzato per tipo di cliente.
-const SPREAD_DOPO_FISSO = { Privato: { luce: 0.022, gas: 0.020 }, Azienda: { luce: 0.011, gas: 0.11 } };
+const SPREAD_DOPO_FISSO = { Privato: { luce: 0.022, gas: 0.072 }, Azienda: { luce: 0.011, gas: 0.11 } };
 function fissoAttuale(commodity) {
   if (state[commodity + '_tipo_prezzo'] !== 'Fisso') return null;
   const el = document.getElementById(commodity + '_scadenza_fisso');
