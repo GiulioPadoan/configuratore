@@ -2100,6 +2100,32 @@ function mostraRisparmioStimato() {
   Promise.all([datiMercatoRemotiPromise, attesaPrezzi, attesaCodice]).then(mostraRisparmioStimatoInterno);
 }
 
+// ── Onere di recesso luce in base alla potenza (17/12/2026) ──
+// Axpo (CTE: tabella per potenza e durata del prezzo fisso) e Pulsee (36 e 60 mesi). Se la potenza non c'è, nessuna cifra.
+const PENALE_AXPO_LUCE_CONF = { 12: [150, 350, 1100, 2750, 7700], 24: [300, 700, 2200, 5400, 15100], 36: [450, 1050, 3300, 8100, 22550], 60: [700, 1700, 5200, 12750, 35400] };
+function importoRecessoLuce(o, commodity) {
+  try {
+    if (commodity !== 'luce' || !o) return '';
+    const pot = parseFloat(String(state.luce_potenza).replace(',', '.')) || 0, dur = Number(o.durata_mesi) || 0, forn = String(o.fornitore || '').toUpperCase();
+    if (!(pot > 0) || !dur) return '';
+    const e = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const kw = String(pot).replace('.', ',');
+    if (forn === 'AXPO') {
+      const r = PENALE_AXPO_LUCE_CONF[dur]; if (!r) return '';
+      const i = pot <= 5.9 ? 0 : pot <= 14.9 ? 1 : pot <= 29.9 ? 2 : pot <= 74.9 ? 3 : 4;
+      return 'Con la tua potenza (' + kw + ' kW) l\'onere di recesso è al massimo di ' + e(r[i]) + ' €.';
+    }
+    if (forn === 'PULSEE' && dur >= 36) {
+      if (dur >= 60) {
+        const r = pot <= 3 ? [350, 300, 200, 150, 50] : pot <= 6 ? [700, 600, 400, 250, 100] : [1300, 1000, 700, 500, 250];
+        return 'Con la tua potenza (' + kw + ' kW) l\'onere di recesso è al massimo di ' + e(r[0]) + ' € nei primi 12 mesi, ' + e(r[1]) + ' € dal 13° al 24°, ' + e(r[2]) + ' € dal 25° al 36°, ' + e(r[3]) + ' € dal 37° al 48°, ' + e(r[4]) + ' € dopo.';
+      }
+      const r = pot <= 3 ? [200, 150, 50] : pot <= 6 ? [400, 250, 100] : [700, 500, 250];
+      return 'Con la tua potenza (' + kw + ' kW) l\'onere di recesso è al massimo di ' + e(r[0]) + ' € nei primi 12 mesi, ' + e(r[1]) + ' € dal 13° al 24°, ' + e(r[2]) + ' € dopo.';
+    }
+  } catch (err) { /* nessuna cifra */ }
+  return '';
+}
 function mostraRisparmioStimatoInterno() {
   document.getElementById('stimaPassoTesto').textContent = 'Il prossimo passo: verifichiamo insieme questi numeri sulla tua bolletta.';
   const luceCF = document.getElementById('bollettaLuceSection').style.display !== 'none';
@@ -2144,7 +2170,7 @@ function mostraRisparmioStimatoInterno() {
     // una riga specifica dell'offerta.
     const flag = (t, sotto) => `<div class="flag-verde"><div class="spunta">✓</div><div><b>${t}</b>${sotto ? `<span class="sotto">${sotto}</span>` : ''}</div></div>`;
     const vincoloHtml = !pr.isFissa ? '' : (o.vincolo
-      ? flag('Il cambio piano con lo stesso operatore è sempre consentito, senza alcuna penale.', "L'Onere di recesso anticipato si applica esclusivamente in caso di cambio fornitore." + (o.nota_uscita ? ' ' + o.nota_uscita : ''))
+      ? flag('Il cambio piano con lo stesso operatore è sempre consentito, senza alcuna penale.', "L'Onere di recesso anticipato si applica esclusivamente in caso di cambio fornitore." + (o.nota_uscita ? ' ' + o.nota_uscita : '') + (importoRecessoLuce(o, commodity) ? ' ' + importoRecessoLuce(o, commodity) : ''))
       : flag('Nessun onere di recesso anticipato.', o.nota_uscita || ''));
     return `<div class="risultato-card">
       <div class="risultato-titolo">${icona} ${etichetta}</div>
@@ -2358,10 +2384,10 @@ function dlfPagina(scelte, inizio, documenti) {
 
 function costruisciDopoLaFirmaHtmlSito(dati, attive) {
   const segmento = state.tipo_cliente === 'Azienda' ? 'azienda' : 'privato';
-  const uscitaSito = (pr, o) => !pr.isFissa ? '' : (o.vincolo
-    ? "Se esci prima della scadenza è previsto l'Onere di recesso anticipato. Si applica esclusivamente in caso di cambio fornitore. Il cambio piano con lo stesso operatore è sempre consentito, senza alcuna penale." + (o.nota_uscita ? ' ' + o.nota_uscita : '')
+  const uscitaSito = (pr, o, cmx) => !pr.isFissa ? '' : (o.vincolo
+    ? "Se esci prima della scadenza è previsto l'Onere di recesso anticipato. Si applica esclusivamente in caso di cambio fornitore. Il cambio piano con lo stesso operatore è sempre consentito, senza alcuna penale." + (o.nota_uscita ? ' ' + o.nota_uscita : '') + (importoRecessoLuce(o, cmx) ? ' ' + importoRecessoLuce(o, cmx) : '')
     : 'Nessun onere di recesso anticipato.' + (o.nota_uscita ? ' ' + o.nota_uscita : ''));
-  const scelte = attive.map(cm => { const pr = dati[cm], o = pr.offerta; return { c: cm, C: cm === 'luce' ? 'Luce' : 'Gas', forn: String(o.fornitore || '').toUpperCase(), tipo: pr.isFissa ? 'fisso' : 'variabile', durata: o.durata_mesi || null, segmento, uscita: uscitaSito(pr, o), indiceDopo: pr.isFissa ? (o.indice_dopo || null) : null, dataInizio: getMeseInizioFornitura(cm), inizioTesto: testoDataInizio(getMeseInizioFornitura(cm)), mt: false }; });
+  const scelte = attive.map(cm => { const pr = dati[cm], o = pr.offerta; return { c: cm, C: cm === 'luce' ? 'Luce' : 'Gas', forn: String(o.fornitore || '').toUpperCase(), tipo: pr.isFissa ? 'fisso' : 'variabile', durata: o.durata_mesi || null, segmento, uscita: uscitaSito(pr, o, cm), indiceDopo: pr.isFissa ? (o.indice_dopo || null) : null, dataInizio: getMeseInizioFornitura(cm), inizioTesto: testoDataInizio(getMeseInizioFornitura(cm)), mt: false }; });
   return dlfPagina(scelte, 'Cambiare fornitore', dlfDocumentiTesto(segmento, attive.includes('luce')));
 }
 
@@ -2400,7 +2426,7 @@ function costruisciRiepilogoHtml() {
     let flag = '';
     if (pr.isFissa) {
       flag = o.vincolo
-        ? flagRiepilogo('Il cambio piano con lo stesso operatore è sempre consentito, senza alcuna penale.', "L'Onere di recesso anticipato si applica esclusivamente in caso di cambio fornitore." + (o.nota_uscita ? ' ' + o.nota_uscita : ''))
+        ? flagRiepilogo('Il cambio piano con lo stesso operatore è sempre consentito, senza alcuna penale.', "L'Onere di recesso anticipato si applica esclusivamente in caso di cambio fornitore." + (o.nota_uscita ? ' ' + o.nota_uscita : '') + (importoRecessoLuce(o, c) ? ' ' + importoRecessoLuce(o, c) : ''))
         : flagRiepilogo('Nessun onere di recesso anticipato.', o.nota_uscita || '');
     }
     cards += `<div style="border:1px solid ${st.bordo}33;border-left:6px solid ${st.bordo};background:#fff;border-radius:12px;padding:8px 16px 8px;margin-bottom:8px;break-inside:avoid;page-break-inside:avoid;">
