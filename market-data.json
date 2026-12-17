@@ -11,7 +11,7 @@
   "dispacciamento": 0,
   "capacity_mkt": 0.007193,
   "tariffe_regolate": {
-    "_nota": "Tariffe regolate (ARERA) e imposte per il calcolo della spesa annua totale stimata. Fonti: TIT/TIME 2026 (delibera 575/2025/R/eel), trasmissione TRAS 2026 (BT 1,190 c€/kWh, MT 1,114 c€/kWh), oneri ASOS/ARIM in vigore dal 01/10/2026 (delibera 343/2026/R/com, tabelle 227/2026 e 588/2025), UC3/UC6 (588/2025). Valori in euro. Da aggiornare a ogni trimestre (oneri) e a gennaio (tariffe annuali).",
+    "_nota": "Tariffe regolate (ARERA) e imposte per il calcolo della spesa annua totale stimata. Fonti: TIT/TIME 2026 (delibera 575/2025/R/eel), trasmissione TRAS 2026 (BT 1,190 c€/kWh, MT 1,114 c€/kWh), oneri ASOS/ARIM in vigore dal 01/10/2026 (delibera 343/2026/R/com, tabelle 227/2026 e 588/2025), UC3/UC6 (588/2025). Valori in euro. Da aggiornare a ogni trimestre (oneri) e a gennaio (tariffe annuali). Domestici: TIT Tabella 4 (distribuzione), ASOS/ARIM e UC3/UC6 righe domestiche delle stesse tabelle; accisa 0,0227 (prima casa fino a 3 kW: 150 kWh/mese esenti, riduzione graduale oltre 150/220 kWh/mese non modellata), IVA 10% (fonte servizioelettriconazionale.it).",
     "aggiornato_il": "2026-12-17",
     "oneri_validi_dal": "2026-10-01",
     "tariffe_valide_anno": 2026,
@@ -248,6 +248,29 @@
       "accisa_eur_kwh": 0.0125,
       "iva_sito_produttivo": 0.1,
       "iva_altri": 0.22
+    },
+    "luce_domestico": {
+      "distribuzione": {
+        "fissa_eur_anno": 23.04,
+        "potenza_eur_kw_anno": 23.52,
+        "energia_eur_kwh": 0.0119,
+        "nota": "TIT 2026 Tabella 4: s1 (incl. misura) + s2 per kW + s3 (trasmissione) per kWh"
+      },
+      "asos": {
+        "energia_eur_kwh": 0.031515,
+        "fissa_non_residenti_eur_anno": 95.0916
+      },
+      "arim": {
+        "energia_eur_kwh": 0.001638
+      },
+      "uc3_energia_eur_kwh": 0.00276,
+      "uc6": {
+        "potenza_eur_kw_anno": 0.1988,
+        "energia_eur_kwh": 7e-05
+      },
+      "accisa_eur_kwh": 0.0227,
+      "esenzione_prima_casa_fino_3kw_kwh_anno": 1800,
+      "iva": 0.1
     }
   },
   "serie_storica": [
