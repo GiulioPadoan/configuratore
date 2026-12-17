@@ -10,6 +10,246 @@
   "cdispd": 0,
   "dispacciamento": 0,
   "capacity_mkt": 0.007193,
+  "tariffe_regolate": {
+    "_nota": "Tariffe regolate (ARERA) e imposte per il calcolo della spesa annua totale stimata. Fonti: TIT/TIME 2026 (delibera 575/2025/R/eel), trasmissione TRAS 2026 (BT 1,190 c€/kWh, MT 1,114 c€/kWh), oneri ASOS/ARIM in vigore dal 01/10/2026 (delibera 343/2026/R/com, tabelle 227/2026 e 588/2025), UC3/UC6 (588/2025). Valori in euro. Da aggiornare a ogni trimestre (oneri) e a gennaio (tariffe annuali).",
+    "aggiornato_il": "2026-12-17",
+    "oneri_validi_dal": "2026-10-01",
+    "tariffe_valide_anno": 2026,
+    "luce_bt_non_domestico": {
+      "fasce_potenza": [
+        {
+          "codice": "BTA1",
+          "potenza_max_kw": 1.5,
+          "distribuzione": {
+            "fissa_eur_anno": 5.3471,
+            "potenza_eur_kw_anno": 32.9297,
+            "energia_eur_kwh": 0.00068
+          },
+          "asos": {
+            "fissa_eur_anno": 12.9924,
+            "potenza_eur_kw_anno": 14.8164,
+            "energia_eur_kwh": 0.031881
+          },
+          "arim": {
+            "fissa_eur_anno": 3.0276,
+            "potenza_eur_kw_anno": 3.4524,
+            "energia_eur_kwh": 0.001616
+          },
+          "uc3_energia_eur_kwh": 0.00276,
+          "uc6": {
+            "fissa_eur_anno": 1.6824,
+            "energia_eur_kwh": 7e-05
+          }
+        },
+        {
+          "codice": "BTA2",
+          "potenza_max_kw": 3,
+          "distribuzione": {
+            "fissa_eur_anno": 5.3471,
+            "potenza_eur_kw_anno": 31.1874,
+            "energia_eur_kwh": 0.00068
+          },
+          "asos": {
+            "fissa_eur_anno": 12.9924,
+            "potenza_eur_kw_anno": 14.0328,
+            "energia_eur_kwh": 0.031881
+          },
+          "arim": {
+            "fissa_eur_anno": 3.0276,
+            "potenza_eur_kw_anno": 3.27,
+            "energia_eur_kwh": 0.001616
+          },
+          "uc3_energia_eur_kwh": 0.00276,
+          "uc6": {
+            "fissa_eur_anno": 1.6824,
+            "energia_eur_kwh": 7e-05
+          }
+        },
+        {
+          "codice": "BTA3",
+          "potenza_max_kw": 6,
+          "distribuzione": {
+            "fissa_eur_anno": 5.3471,
+            "potenza_eur_kw_anno": 34.672,
+            "energia_eur_kwh": 0.00068
+          },
+          "asos": {
+            "fissa_eur_anno": 12.9924,
+            "potenza_eur_kw_anno": 15.6012,
+            "energia_eur_kwh": 0.031881
+          },
+          "arim": {
+            "fissa_eur_anno": 3.0276,
+            "potenza_eur_kw_anno": 3.636,
+            "energia_eur_kwh": 0.001616
+          },
+          "uc3_energia_eur_kwh": 0.00276,
+          "uc6": {
+            "fissa_eur_anno": 1.6824,
+            "energia_eur_kwh": 7e-05
+          }
+        },
+        {
+          "codice": "BTA4",
+          "potenza_max_kw": 10,
+          "distribuzione": {
+            "fissa_eur_anno": 5.8818,
+            "potenza_eur_kw_anno": 34.672,
+            "energia_eur_kwh": 0.00068
+          },
+          "asos": {
+            "fissa_eur_anno": 13.2336,
+            "potenza_eur_kw_anno": 15.6012,
+            "energia_eur_kwh": 0.031881
+          },
+          "arim": {
+            "fissa_eur_anno": 3.0828,
+            "potenza_eur_kw_anno": 3.636,
+            "energia_eur_kwh": 0.001616
+          },
+          "uc3_energia_eur_kwh": 0.00276,
+          "uc6": {
+            "fissa_eur_anno": 1.6824,
+            "energia_eur_kwh": 7e-05
+          }
+        },
+        {
+          "codice": "BTA5",
+          "potenza_max_kw": 16.5,
+          "distribuzione": {
+            "fissa_eur_anno": 5.8818,
+            "potenza_eur_kw_anno": 34.672,
+            "energia_eur_kwh": 0.00068
+          },
+          "asos": {
+            "fissa_eur_anno": 13.2336,
+            "potenza_eur_kw_anno": 15.6012,
+            "energia_eur_kwh": 0.031881
+          },
+          "arim": {
+            "fissa_eur_anno": 3.0828,
+            "potenza_eur_kw_anno": 3.636,
+            "energia_eur_kwh": 0.001616
+          },
+          "uc3_energia_eur_kwh": 0.00276,
+          "uc6": {
+            "fissa_eur_anno": 1.6824,
+            "energia_eur_kwh": 7e-05
+          }
+        },
+        {
+          "codice": "BTA6",
+          "potenza_max_kw": null,
+          "distribuzione": {
+            "fissa_eur_anno": 5.3471,
+            "potenza_eur_kw_anno": 32.9297,
+            "energia_eur_kwh": 0.00066
+          },
+          "asos": {
+            "fissa_eur_anno": 12.9924,
+            "potenza_eur_kw_anno": 14.8164,
+            "energia_eur_kwh": 0.031875
+          },
+          "arim": {
+            "fissa_eur_anno": 3.0276,
+            "potenza_eur_kw_anno": 3.4524,
+            "energia_eur_kwh": 0.001614
+          },
+          "uc3_energia_eur_kwh": 0.00276,
+          "uc6": {
+            "fissa_eur_anno": 1.6824,
+            "energia_eur_kwh": 7e-05
+          }
+        }
+      ],
+      "misura_eur_punto_anno": 21.8469,
+      "trasmissione_eur_kwh": 0.0119,
+      "accisa_eur_kwh": 0.0125,
+      "iva_sito_produttivo": 0.1,
+      "iva_altri": 0.22
+    },
+    "luce_mt_non_domestico": {
+      "fasce_potenza": [
+        {
+          "codice": "MTA1",
+          "potenza_max_kw": 100,
+          "distribuzione": {
+            "fissa_eur_anno": 507.2038,
+            "potenza_eur_kw_anno": 35.9875,
+            "energia_eur_kwh": 0.00062
+          },
+          "asos": {
+            "fissa_eur_anno": 389.9748,
+            "potenza_eur_kw_anno": 16.1928,
+            "energia_eur_kwh": 0.032088
+          },
+          "arim": {
+            "fissa_eur_anno": 90.8808,
+            "potenza_eur_kw_anno": 3.7728,
+            "energia_eur_kwh": 0.001349
+          },
+          "uc3_energia_eur_kwh": 0.00111,
+          "uc6": {
+            "fissa_eur_anno": 97.7775,
+            "energia_eur_kwh": 0.0
+          }
+        },
+        {
+          "codice": "MTA2",
+          "potenza_max_kw": 500,
+          "distribuzione": {
+            "fissa_eur_anno": 456.4833,
+            "potenza_eur_kw_anno": 32.3151,
+            "energia_eur_kwh": 0.00055
+          },
+          "asos": {
+            "fissa_eur_anno": 367.1544,
+            "potenza_eur_kw_anno": 14.5392,
+            "energia_eur_kwh": 0.032066
+          },
+          "arim": {
+            "fissa_eur_anno": 85.5624,
+            "potenza_eur_kw_anno": 3.3888,
+            "energia_eur_kwh": 0.001343
+          },
+          "uc3_energia_eur_kwh": 0.00111,
+          "uc6": {
+            "fissa_eur_anno": 97.7775,
+            "energia_eur_kwh": 0.0
+          }
+        },
+        {
+          "codice": "MTA3",
+          "potenza_max_kw": null,
+          "distribuzione": {
+            "fissa_eur_anno": 441.0468,
+            "potenza_eur_kw_anno": 28.3493,
+            "energia_eur_kwh": 0.0005
+          },
+          "asos": {
+            "fissa_eur_anno": 360.2088,
+            "potenza_eur_kw_anno": 12.756,
+            "energia_eur_kwh": 0.032051
+          },
+          "arim": {
+            "fissa_eur_anno": 83.9424,
+            "potenza_eur_kw_anno": 2.9724,
+            "energia_eur_kwh": 0.001337
+          },
+          "uc3_energia_eur_kwh": 0.00111,
+          "uc6": {
+            "fissa_eur_anno": 97.7775,
+            "energia_eur_kwh": 0.0
+          }
+        }
+      ],
+      "misura_eur_punto_anno": 261.728,
+      "trasmissione_eur_kwh": 0.01114,
+      "accisa_eur_kwh": 0.0125,
+      "iva_sito_produttivo": 0.1,
+      "iva_altri": 0.22
+    }
+  },
   "serie_storica": [
     {
       "mese": "Lug 2025",
