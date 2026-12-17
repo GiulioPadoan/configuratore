@@ -2090,7 +2090,7 @@ function mostraRisparmioStimato() {
   // (a questo punto del percorso di solito lo sono già da un pezzo).
   // Per i prezzi della scheda Sito si aspetta al massimo 4 secondi: oltre,
   // si va avanti con i valori scritti nel file (mai schermata bloccata).
-  const attesaPrezzi = Promise.race([prezziSitoPromise, new Promise(r => setTimeout(r, 4000))]);
+  const attesaPrezzi = Promise.race([prezziSitoPromise, new Promise(r => setTimeout(r, 8000))]);
   // Codice scritto ma non ancora applicato (o modificato dopo l'ultimo
   // tentativo): lo si verifica adesso, così non si perde chi preme "Avanti"
   // senza aver premuto "Applica".
@@ -2127,6 +2127,9 @@ function importoRecessoLuce(o, commodity) {
   return '';
 }
 function mostraRisparmioStimatoInterno() {
+  // 17/12/2026: se i prezzi delle offerte non sono arrivati dalla scheda Sito (connessione assente o foglio non raggiungibile)
+  // non si mostrano numeri calcolati con i prezzi vecchi scritti nel file: si passa direttamente alla scelta del canale.
+  if (!prezziSitoDaFoglio) { vaiAllaScelta(true); return; }
   document.getElementById('stimaPassoTesto').textContent = 'Il prossimo passo: verifichiamo insieme questi numeri sulla tua bolletta.';
   const luceCF = document.getElementById('bollettaLuceSection').style.display !== 'none';
   const gasCF  = document.getElementById('bollettaGasSection').style.display  !== 'none';
