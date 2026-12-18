@@ -508,6 +508,23 @@
       <input type="number" id="luce_potenza" placeholder="es. 4.5" step="0.5"/>
       <span class="field-error" id="err_luce_potenza"></span>
     </div>
+    <div class="field" id="luce_box_residente" style="display:none;">
+      <label>È l'abitazione dove hai la residenza?</label>
+      <div style="display:flex;gap:8px;">
+        <div class="choice-card" id="luce_residente_si" onclick="setDomandaSpesa('luce_residente',true)" style="flex:1;padding:10px;text-align:center;cursor:pointer;">Sì, sono residente</div>
+        <div class="choice-card" id="luce_residente_no" onclick="setDomandaSpesa('luce_residente',false)" style="flex:1;padding:10px;text-align:center;cursor:pointer;">No</div>
+      </div>
+      <span class="field-error" id="err_luce_residente"></span>
+    </div>
+    <div class="field" id="luce_box_iva" style="display:none;">
+      <label>Che IVA paghi sulla luce?</label>
+      <div style="display:flex;gap:8px;">
+        <div class="choice-card" id="luce_sito_produttivo_si" onclick="setDomandaSpesa('luce_sito_produttivo',true)" style="flex:1;padding:10px;text-align:center;cursor:pointer;">10% (attività produttiva)</div>
+        <div class="choice-card" id="luce_sito_produttivo_no" onclick="setDomandaSpesa('luce_sito_produttivo',false)" style="flex:1;padding:10px;text-align:center;cursor:pointer;">22%</div>
+      </div>
+      <span class="field-error" id="err_luce_sito_produttivo"></span>
+      <div style="font-size:.72rem;color:var(--grey-400);margin-top:4px;">La trovi in bolletta, nel riepilogo IVA.</div>
+    </div>
     <div class="section-label">Bolletta Luce — pagina 4</div>
     <div class="bolletta-guida">📄 Vai a <strong>pagina 4</strong> della bolletta. Trovi il <strong>consumo annuo</strong> del contatore.</div>
     <div class="field">
@@ -558,6 +575,20 @@
       <label>Fino a quando è fisso? (facoltativo)</label>
       <input type="date" id="gas_scadenza_fisso"/>
       <div style="font-size:.72rem;color:var(--grey-400);margin-top:4px;">Lo trovi in bolletta: è la data di scadenza delle condizioni economiche.</div>
+    </div>
+    <div class="field">
+      <label>Regione della fornitura gas</label>
+      <select id="gas_regione" onchange="state.gas_regione = this.value"><option value="">—</option><option value="Abruzzo">Abruzzo</option><option value="Basilicata">Basilicata</option><option value="Calabria">Calabria</option><option value="Campania">Campania</option><option value="Emilia-Romagna">Emilia-Romagna</option><option value="Friuli-Venezia Giulia">Friuli-Venezia Giulia</option><option value="Lazio">Lazio</option><option value="Liguria">Liguria</option><option value="Lombardia">Lombardia</option><option value="Marche">Marche</option><option value="Molise">Molise</option><option value="Piemonte">Piemonte</option><option value="Puglia">Puglia</option><option value="Sardegna">Sardegna</option><option value="Sicilia">Sicilia</option><option value="Toscana">Toscana</option><option value="Trentino-Alto Adige">Trentino-Alto Adige</option><option value="Umbria">Umbria</option><option value="Valle d'Aosta">Valle d'Aosta</option><option value="Veneto">Veneto</option></select>
+      <span class="field-error" id="err_gas_regione"></span>
+    </div>
+    <div class="field" id="gas_box_iva" style="display:none;">
+      <label>Che IVA paghi sul gas?</label>
+      <div style="display:flex;gap:8px;">
+        <div class="choice-card" id="gas_sito_produttivo_si" onclick="setDomandaSpesa('gas_sito_produttivo',true)" style="flex:1;padding:10px;text-align:center;cursor:pointer;">10% (attività produttiva)</div>
+        <div class="choice-card" id="gas_sito_produttivo_no" onclick="setDomandaSpesa('gas_sito_produttivo',false)" style="flex:1;padding:10px;text-align:center;cursor:pointer;">22%</div>
+      </div>
+      <span class="field-error" id="err_gas_sito_produttivo"></span>
+      <div style="font-size:.72rem;color:var(--grey-400);margin-top:4px;">La trovi in bolletta, nel riepilogo IVA.</div>
     </div>
     <div class="section-label">Bolletta Gas — pagina 4</div>
     <div class="bolletta-guida">📄 Vai a <strong>pagina 4</strong> della bolletta. Trovi il <strong>consumo annuo</strong> del contatore.</div>
@@ -704,6 +735,7 @@ const state = {
   produzione_gas: false,
   // bolletta CF
   luce_quota_fissa: '', luce_prezzo_vendita: '', luce_potenza: '', luce_consumo_annuo: '',
+  luce_residente: null, luce_sito_produttivo: null, gas_sito_produttivo: null, gas_regione: '', gas_classe: '',
   luce_tipo_prezzo: '', gas_tipo_prezzo: '', canale: '',
   luce_fatturazione_tipo: '', luce_mese_competenza: '',
   gas_quota_fissa: '', gas_prezzo_vendita: '', gas_consumo_annuo: '',
@@ -1332,6 +1364,7 @@ function goToDestinazione() {
     // Mostra sezioni bolletta appropriate
     document.getElementById('bollettaLuceSection').style.display = luceCF ? 'block' : 'none';
     document.getElementById('bollettaGasSection').style.display  = gasCF  ? 'block' : 'none';
+    aggiornaDomandeSpesa();
     datiMercatoRemotiPromise.then(popolaMesiCompetenza);
     aggiornaPulsanteCodice();
     goTo('codice');
@@ -1367,6 +1400,19 @@ function backFromBolletta() {
   goTo('codice');
 }
 
+// Domande per la spesa totale (18/12/2026): residente solo ai privati, IVA solo alle aziende, regione a chi ha il gas.
+function setDomandaSpesa(campo, valore) {
+  state[campo] = valore;
+  document.getElementById(campo + '_si').classList.toggle('selected', valore === true);
+  document.getElementById(campo + '_no').classList.toggle('selected', valore === false);
+  document.getElementById('err_' + campo).textContent = '';
+}
+function aggiornaDomandeSpesa() {
+  const azienda = state.tipo_cliente === 'Azienda';
+  document.getElementById('luce_box_residente').style.display = azienda ? 'none' : 'block';
+  document.getElementById('luce_box_iva').style.display = azienda ? 'block' : 'none';
+  document.getElementById('gas_box_iva').style.display = azienda ? 'block' : 'none';
+}
 function validateBolletta() {
   let valid = true;
   const luceCF = document.getElementById('bollettaLuceSection').style.display !== 'none';
@@ -1397,6 +1443,12 @@ function validateBolletta() {
     }
   };
 
+  const checkScelta = (campo) => {
+    const manca = state[campo] !== true && state[campo] !== false;
+    document.getElementById('err_' + campo).textContent = manca ? 'Scegli una risposta.' : '';
+    if (manca) valid = false;
+  };
+
   const checkTipoPrezzo = (commodity) => {
     const errEl = document.getElementById('err_' + commodity + '_tipo_prezzo');
     if (!state[commodity + '_tipo_prezzo']) {
@@ -1412,6 +1464,7 @@ function validateBolletta() {
     checkNum('luce_potenza',        'luce_potenza');
     checkNum('luce_consumo_annuo',  'luce_consumo_annuo');
     checkMeseCompetenza('luce');
+    checkScelta(state.tipo_cliente === 'Azienda' ? 'luce_sito_produttivo' : 'luce_residente');
   }
   if (gasCF) {
     checkTipoPrezzo('gas');
@@ -1419,6 +1472,11 @@ function validateBolletta() {
     checkNum('gas_prezzo_vendita', 'gas_prezzo_vendita');
     checkNum('gas_consumo_annuo',  'gas_consumo_annuo');
     checkMeseCompetenza('gas');
+    const reg = document.getElementById('gas_regione');
+    state.gas_regione = reg.value;
+    document.getElementById('err_gas_regione').textContent = reg.value ? '' : 'Scegli la regione.';
+    if (!reg.value) valid = false;
+    if (state.tipo_cliente === 'Azienda') checkScelta('gas_sito_produttivo');
   }
 
   if (valid) {
@@ -2000,10 +2058,104 @@ function sommaCostoAttuale(pr, a, b) {
 // Disegna la tabella di confronto (23/11/2026): per ogni offerta la spesa anno per anno, il totale a 36 mesi e,
 // rispetto a quello che il cliente paga oggi, la differenza sotto ogni cifra annuale e in una colonna a parte.
 // righe = [{ attuale, forn, nome, tipoTxt, indicata, v: [anno1, anno2, anno3, totale36] }]; la prima riga è "il tuo prezzo di oggi".
-function legendaConfronto() {
-  return `<div style="font-size:.68rem;color:#64748b;line-height:1.45;margin:2px 0 6px;">Sotto ogni cifra annuale e nell'ultima colonna c'è la differenza rispetto a quanto paghi oggi: <strong style="color:#15803d;">−</strong> significa che spendi meno, <strong style="color:#b91c1c;">+</strong> che spendi di più. Esclusi oneri di sistema, trasporto, imposte e IVA. Stime sui dati di mercato di oggi: dal secondo anno in poi sono previsioni.</div>`;
+// ── Spesa annua totale nella tabella di confronto (18/12/2026) ──
+// Materia (già calcolata) + trasporto, oneri di sistema, accise e IVA, con le tariffe ARERA di oggi.
+function tariffeRegolate() { return (datiMercatoRemoti && datiMercatoRemoti.tariffe_regolate) || {}; }
+function spesaTotaleLuce(materia12, consumo) {
+  try {
+    if (typeof puntiN === 'function' && puntiN('Luce') > 1) return null;
+    if (state.tipo_cliente === 'Privato') return spesaTotaleLuceDomestico(materia12, consumo);
+    if (state.tipo_cliente !== 'Azienda') return null;
+    if (typeof isIndustriale === 'function' && isIndustriale()) return null;
+    if (typeof puntiN === 'function' && puntiN('Luce') > 1) return null;
+    const T = tariffeRegolate().luce_bt_non_domestico;
+    const kw = parseFloat(state.luce_potenza) || 0, kwh = Number(consumo) || 0;
+    if (!T || !(kw > 0) || !(kwh > 0) || !(materia12 > 0)) return null;
+    const f = T.fasce_potenza.find(x => x.potenza_max_kw == null || kw <= x.potenza_max_kw);
+    const quota = g => g.fissa_eur_anno + g.potenza_eur_kw_anno * kw + g.energia_eur_kwh * kwh;
+    const trasporto = quota(f.distribuzione) + T.misura_eur_punto_anno + T.trasmissione_eur_kwh * kwh;
+    const oneri = quota(f.asos) + quota(f.arim) + f.uc3_energia_eur_kwh * kwh + f.uc6.fissa_eur_anno + f.uc6.energia_eur_kwh * kwh;
+    const escluse = materia12 + trasporto + oneri;
+    const accise = T.accisa_eur_kwh * kwh;
+    const aliq = state.luce_sito_produttivo === true ? T.iva_sito_produttivo : T.iva_altri;
+    const iva = (escluse + accise) * aliq;
+    return { materia: materia12, trasporto, oneri, escluse_imposte: escluse, accise, iva, iva_aliquota: aliq, totale: escluse + accise + iva, fascia: f.codice };
+  } catch (e) { return null; }
 }
-function htmlTabellaConfronto(righe, c) {
+function spesaTotaleLuceDomestico(materia12, consumo) {
+  const T = tariffeRegolate().luce_domestico;
+  const kw = parseFloat(state.luce_potenza) || 0, kwh = Number(consumo) || 0;
+  if (!T || state.luce_residente !== true && state.luce_residente !== false) return null;
+  if (!(kw > 0) || !(kwh > 0) || !(materia12 > 0)) return null;
+  const res = state.luce_residente === true;
+  const trasporto = T.distribuzione.fissa_eur_anno + T.distribuzione.potenza_eur_kw_anno * kw + T.distribuzione.energia_eur_kwh * kwh;
+  const oneri = T.asos.energia_eur_kwh * kwh + (res ? 0 : T.asos.fissa_non_residenti_eur_anno) + T.arim.energia_eur_kwh * kwh
+    + T.uc3_energia_eur_kwh * kwh + T.uc6.potenza_eur_kw_anno * kw + T.uc6.energia_eur_kwh * kwh;
+  const escluse = materia12 + trasporto + oneri;
+  const kwhAccisa = (res && kw <= 3) ? Math.max(0, kwh - T.esenzione_prima_casa_fino_3kw_kwh_anno) : kwh;
+  const accise = T.accisa_eur_kwh * kwhAccisa;
+  const iva = (escluse + accise) * T.iva;
+  return { materia: materia12, trasporto, oneri, escluse_imposte: escluse, accise, iva, iva_aliquota: T.iva, totale: escluse + accise + iva, fascia: res ? 'domestico residente' : 'domestico non residente' };
+}
+function spesaTotaleGas(materia12, consumo, pcvAnno) {
+  try {
+    if (state.tipo_cliente !== 'Privato' && state.tipo_cliente !== 'Azienda') return null;
+    if (typeof puntiN === 'function' && puntiN('Gas') > 1) return null;
+    const G = tariffeRegolate().gas;
+    const reg = G && G.regioni && G.regioni[state.gas_regione];
+    const smc = Number(consumo) || 0;
+    if (!G || !reg || !(smc > 0) || !(materia12 > 0) || smc >= 200000) return null;
+    const amb = G.ambiti[reg.ambito];
+    const cl = state.gas_classe || (smc <= 5000 ? 'G4_G6' : 'G10_G40');
+    const fissa = amb.fisse[cl];
+    const qBanda = b => Math.max(0, Math.min(smc, b.a) - (b.da > 0 ? b.da - 1 : 0));
+    let rete = fissa.rete_eur_anno, oneri = fissa.oneri_eur_anno, reteOneri480 = 0;
+    amb.bande.forEach(b => { const q = qBanda(b); rete += q * b.rete_eur_smc; oneri += q * b.oneri_eur_smc; if (b.a <= 480) reteOneri480 += q * (b.rete_eur_smc + b.oneri_eur_smc); });
+    if (state.tipo_cliente === 'Azienda') oneri += smc * (G.gs_non_domestico_eur_smc || 0);   // componente GS: solo non domestici
+    const escluse = materia12 + rete + oneri;
+    let accise, addiz, iva, ivaAliq, ivaLabel;
+    if (state.tipo_cliente === 'Azienda') {
+      accise = smc * G.accise.non_domestico_eur_smc; addiz = smc * reg.addizionale_industriale_eur_smc;
+      ivaAliq = state.gas_sito_produttivo === true ? G.iva.sito_produttivo : G.iva.altri;
+      iva = (escluse + accise + addiz) * ivaAliq; ivaLabel = Math.round(ivaAliq * 100) + '%';
+    } else {
+      const L = [0, 120, 480, 1560, Infinity], qc = [0, 1, 2, 3].map(i => Math.max(0, Math.min(smc, L[i + 1]) - L[i]));
+      const accTab = reg.mezzogiorno ? G.accise.domestico_mezzogiorno_eur_smc : G.accise.domestico_centro_nord_eur_smc;
+      accise = qc.reduce((a, q, i) => a + q * accTab[i], 0); addiz = qc.reduce((a, q, i) => a + q * reg.addizionale_civile_eur_smc[i], 0);
+      const mv = Math.max(0, materia12 - (pcvAnno || 0)) / smc;
+      const base10 = mv * Math.min(smc, G.iva.domestico_primi_smc) + reteOneri480 + qc[0] * (accTab[0] + reg.addizionale_civile_eur_smc[0]) + qc[1] * (accTab[1] + reg.addizionale_civile_eur_smc[1]);
+      const tot = escluse + accise + addiz;
+      iva = base10 * G.iva.domestico_aliquota_primi + (tot - base10) * G.iva.domestico_aliquota_resto;
+      ivaAliq = iva / tot; ivaLabel = '10% sui primi 480 Smc, 22% sul resto';
+    }
+    return { materia: materia12, trasporto: rete, oneri, escluse_imposte: escluse, accise: accise + addiz, accise_label: 'Accise e addizionale regionale', iva, iva_aliquota: ivaAliq, iva_label: ivaLabel, totale: escluse + accise + addiz + iva, fascia: reg.ambito + ', contatore ' + cl.replace('_', '-'), stima_non_verificata: !G.verificata };
+  } catch (e) { return null; }
+}
+let tabellaConTotale = {};
+function righeConSpesaTotale(c, righe) {
+  const out = [];
+  for (const r of righe) {
+    const n = r.v.length - 1;   // anni in tabella (l'ultima voce è il totale)
+    const anni = r.v.slice(0, n).map(m => {
+      if (m == null) return null;
+      const s = c === 'Luce' ? spesaTotaleLuce(m, r.consumo) : spesaTotaleGas(m, r.consumo, r.pcvAnno);
+      return s ? s.totale : undefined;
+    });
+    if (anni.includes(undefined)) return null;   // non calcolabile: tutta la tabella resta solo materia
+    anni.push(anni.includes(null) || r.v[n] == null ? null : anni.reduce((a, x) => a + x, 0));
+    out.push(Object.assign({}, r, { v: anni }));
+  }
+  return out.length ? out : null;
+}
+function ambitoTabelle() {
+  const v = Object.values(tabellaConTotale);
+  if (v.length && v.every(x => x)) return 'totale';
+  return v.some(x => x) ? 'misto' : 'materia';
+}
+function legendaConfronto() {
+  return `<div style="font-size:.68rem;color:#64748b;line-height:1.45;margin:2px 0 6px;">Sotto ogni cifra annuale e nell'ultima colonna c'è la differenza rispetto a quanto paghi oggi: <strong style="color:#15803d;">−</strong> significa che spendi meno, <strong style="color:#b91c1c;">+</strong> che spendi di più. ${{ totale: 'IVA e imposte incluse; trasporto, oneri e imposte sono stimati con le tariffe di oggi.', misto: 'Dove il titolo dice «spesa totale» sono incluse imposte e IVA; nell\'altra tabella c\'è solo la materia.', materia: 'Esclusi oneri di sistema, trasporto, imposte e IVA.' }[ambitoTabelle()]} Stime sui dati di mercato di oggi: dal secondo anno in poi sono previsioni.</div>`;
+}
+function htmlTabellaConfronto(righe, c, totale) {
   const euro = v => v == null ? '—' : String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
   const att = (righe[0] && righe[0].attuale) ? righe[0].v : null;
   const diffTxt = d => {
@@ -2033,7 +2185,7 @@ function htmlTabellaConfronto(righe, c) {
   const th = (x, dx) => `<th style="text-align:${dx ? 'right' : 'left'};font-size:.72rem;font-weight:600;color:#475569;padding:3px 6px;border-bottom:1px solid #cbd5e1;">${x}</th>`;
   const materia = c === 'Luce' || c === 'luce' ? "materia energia (energia + quota fissa)" : 'materia gas (gas + quota fissa)';
   return `<div style="margin:0 0 4px;break-inside:avoid;page-break-inside:avoid;">
-    <div style="font-size:.78rem;color:#475569;line-height:1.4;margin:0 0 6px;">Quanto spenderesti con ciascuna offerta per la ${materia}.</div>
+    <div style="font-size:.78rem;color:#475569;line-height:1.4;margin:0 0 6px;">${totale ? 'Spesa totale stimata con ciascuna offerta, IVA e imposte incluse (' + (c === 'Luce' || c === 'luce' ? 'energia' : 'gas') + ', trasporto e gestione contatore, oneri di sistema, accise e IVA).' : 'Quanto spenderesti con ciascuna offerta per la ' + materia + '.'}</div>
     <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
       <thead><tr><th style="text-align:left;width:30%;font-size:.72rem;font-weight:600;color:#475569;padding:3px 6px;border-bottom:1px solid #cbd5e1;">Offerta</th>${Array.from({ length: ORIZZONTE_MESI / 12 }, (_, k) => th('Anno ' + (k + 1), 1)).join('')}${th('Totale ' + ORIZZONTE_TXT, 1)}${th('Rispetto a oggi', 1)}</tr></thead>
       <tbody>${righe.map(riga).join('')}</tbody>
@@ -2049,7 +2201,11 @@ function tabellaConfrontoSito(pr, c) {
     const o = p.offerta;
     righe.push({ forn: o.fornitore, nome: o.nome, tipoTxt: p.isFissa ? 'prezzo fisso, ' + o.durata_mesi + ' mesi' : 'prezzo variabile', indicata: p === pr, v: anni((a, b) => sommaCosto(p, a, b)) });
   });
-  return htmlTabellaConfronto(righe, c);
+  const C = com === 'luce' ? 'Luce' : 'Gas', consumo = parseFloat(state[com + '_consumo_annuo']);
+  righe.forEach((r, i) => { r.consumo = consumo; r.pcvAnno = i === 0 ? (parseFloat(state[com + '_quota_fissa']) || 0) * 12 : (pr.tutte || [pr])[i - 1].offerta.pcv_anno; });
+  const conTotale = righeConSpesaTotale(C, righe);
+  tabellaConTotale[C] = !!conTotale;
+  return htmlTabellaConfronto(conTotale || righe, c, !!conTotale);
 }
 
 
@@ -2425,6 +2581,7 @@ function costruisciRiepilogoHtml() {
   const serviziTxt = attive.map(c => nomeC[c]).join(' + ');
 
   // ── pagina 2: la soluzione migliore ──
+  tabellaConTotale = {};
   let cards = '';
   attive.forEach(c => {
     const pr = dati[c], o = pr.offerta, st = stile[c];
@@ -2442,9 +2599,10 @@ function costruisciRiepilogoHtml() {
         ? flagRiepilogo(testoCambioPiano([o.fornitore]), "L'Onere di recesso anticipato si applica esclusivamente in caso di cambio fornitore." + (o.nota_uscita ? ' ' + o.nota_uscita : '') + (importoRecessoLuce(o, c) ? ' ' + importoRecessoLuce(o, c) : ''))
         : flagRiepilogo('Nessun onere di recesso anticipato.', o.nota_uscita || '');
     }
+    const tabella = tabellaConfrontoSito(pr, c);
     cards += `<div style="border:1px solid ${st.bordo}33;border-left:6px solid ${st.bordo};background:#fff;border-radius:12px;padding:8px 16px 8px;margin-bottom:8px;break-inside:avoid;page-break-inside:avoid;">
-      <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${st.et};margin-bottom:6px;">${st.emoji} ${nomeC[c]}: costo ${c === 'luce' ? "dell'energia" : 'del gas'} nei prossimi ${ORIZZONTE_TXT}</div>
-      ${tabellaConfrontoSito(pr, c)}
+      <div style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${st.et};margin-bottom:6px;">${st.emoji} ${nomeC[c]}: ${tabellaConTotale[c === 'luce' ? 'Luce' : 'Gas'] ? 'spesa totale' : 'costo ' + (c === 'luce' ? "dell'energia" : 'del gas')} nei prossimi ${ORIZZONTE_TXT}</div>
+      ${tabella}
       ${pr.mesiIndicazione ? `<div style="font-size:.8rem;color:#475569;margin-top:6px;">La nostra indicazione considera soprattutto i primi ${pr.mesiIndicazione} mesi, nei quali i future del mercato hanno una probabilità maggiore di essere attendibili rispetto ad orizzonti temporali più lunghi.</div>` : ''}
       ${conv}${validita}
       <div style="font-size:.8rem;color:#475569;margin-top:${validita ? '2' : '6'}px;">${pcvTxt} · ${prezzoTxt}.</div>
@@ -2533,7 +2691,7 @@ function costruisciRiepilogoHtml() {
       <div style="break-inside:avoid;page-break-inside:avoid;">${tabOff}</div>
     </div>`;
   });
-  const noteMet = `<p style="font-size:.78rem;color:#64748b;font-style:italic;line-height:1.6;margin:0 0 10px;">I valori riportati sono calcolati sulla base dei dati di mercato disponibili in data ${dataIt} e nell'ipotesi di invarianza delle condizioni di partenza (consumi dichiarati, categoria contrattuale, componenti regolate). Eventuali variazioni successive dei mercati energetici o dei dati di partenza possono determinare differenze rispetto ai valori riportati. Si riferiscono al solo costo della spesa per la materia energia elettrica e/o gas naturale, al netto di oneri di sistema, imposte e IVA. Nella consulenza verifichiamo il dato esatto sulla tua bolletta.</p>`;
+  const noteMet = `<p style="font-size:.78rem;color:#64748b;font-style:italic;line-height:1.6;margin:0 0 10px;">I valori riportati sono calcolati sulla base dei dati di mercato disponibili in data ${dataIt} e nell'ipotesi di invarianza delle condizioni di partenza (consumi dichiarati, categoria contrattuale, componenti regolate). Eventuali variazioni successive dei mercati energetici o dei dati di partenza possono determinare differenze rispetto ai valori riportati. Si riferiscono al solo costo della spesa per la materia energia elettrica e/o gas naturale, al netto di oneri di sistema, imposte e IVA.${ambitoTabelle() === 'materia' ? '' : ' Fa eccezione la tabella «La soluzione migliore per Te», che dove lo dichiara mostra la spesa totale stimata, con trasporto, oneri di sistema, imposte e IVA.'} Nella consulenza verifichiamo il dato esatto sulla tua bolletta.</p>`;
   const fonti = `<div style="font-size:.72rem;color:#94a3b8;margin-top:14px;line-height:1.7;">I dati dei prezzi di mercato sono stati elaborati a partire dalle fonti dei prezzi attuali: TTF (investing.com), PSbil, PSV e PUN (GME) e dai futures TTF pubblicati su Barchart. La simulazione di spesa rispecchia il codice di condotta commerciale previsto dalla delibera ARERA 189/2026/R/com.</div>`;
 
   return `<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Riepilogo energia - ${dataIt}</title>
@@ -2586,7 +2744,7 @@ function costruisciRiepilogoHtml() {
     <h2 style="margin:0 0 8px;font-size:1.25rem;color:#0f172a;">La soluzione migliore per Te</h2>
     ${cards}
     ${legendaConfronto()}
-    <div style="font-size:.66rem;color:#64748b;line-height:1.5;border-top:1px solid #e2e8f0;padding-top:6px;margin-top:4px;">Stima non vincolante, calcolata con i dati di mercato disponibili al ${dataIt} e nell'ipotesi che consumi e condizioni di partenza restino invariati. Riguarda solo la spesa per la materia energia e/o gas, al netto di oneri di sistema, imposte e IVA. Il dettaglio dei calcoli e le fonti sono negli allegati tecnici. La simulazione rispecchia il codice di condotta commerciale previsto dalla delibera ARERA 189/2026/R/com.</div>
+    <div style="font-size:.66rem;color:#64748b;line-height:1.5;border-top:1px solid #e2e8f0;padding-top:6px;margin-top:4px;">Stima non vincolante, calcolata con i dati di mercato disponibili al ${dataIt} e nell'ipotesi che consumi e condizioni di partenza restino invariati. ${{ totale: 'Riguarda la spesa totale: materia, trasporto, oneri di sistema, imposte e IVA.', misto: 'Riguarda la spesa totale dove indicato nel titolo, altrove solo la materia.', materia: 'Riguarda solo la spesa per la materia energia e/o gas, al netto di oneri di sistema, imposte e IVA.' }[ambitoTabelle()]} Il dettaglio dei calcoli e le fonti sono negli allegati tecnici. La simulazione rispecchia il codice di condotta commerciale previsto dalla delibera ARERA 189/2026/R/com.</div>
   </div>
   ${pagina3}
   ${paginaServizio}
